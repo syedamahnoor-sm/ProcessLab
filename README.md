@@ -4,7 +4,23 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 2 provides a responsive workspace preview with shared navigation, branding, and basic UI components. The header checks the Express `GET /api/health` endpoint with Fetch and displays the connection status. Simulator and practice modules are planned.
+Phase 3 provides a public landing page, a learning workspace, and frontend pages introducing each planned module. The workspace header checks the Express `GET /api/health` endpoint. Interactive simulators, challenges, saved simulations, and progress tracking are planned.
+
+## Frontend routes
+
+| Route | Page |
+| --- | --- |
+| `/` | Public landing page |
+| `/dashboard` | Learning workspace |
+| `/simulators/cpu-scheduling` | CPU Scheduling |
+| `/simulators/memory-allocation` | Memory Allocation |
+| `/simulators/page-replacement` | Page Replacement |
+| `/simulators/deadlock-avoidance` | Deadlock Avoidance |
+| `/simulators/disk-scheduling` | Disk Scheduling |
+| `/challenges` | Challenge Mode |
+| `/saved-simulations` | Saved Simulations |
+
+Unknown URLs show a page with a link back to the workspace.
 
 ## Planned features and team
 
@@ -47,7 +63,7 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-Open http://localhost:5173. The page should display **API connected** when the backend responds. The health endpoint is http://127.0.0.1:3000/api/health and returns `{"status":"ok"}`. Use `npm --prefix backend start` to run the backend without watch mode.
+Open http://localhost:5173. Open the workspace to see **API connected** when the backend responds. The health endpoint is http://127.0.0.1:3000/api/health and returns `{"status":"ok"}`. Use `npm --prefix backend start` to run the backend without watch mode.
 
 For custom settings, copy `backend/.env.example` to `backend/.env`. If you change the API port, set `VITE_API_URL` in `frontend/.env.local` to the matching API origin. Set `FRONTEND_ORIGIN` in the backend environment to the exact origin you open in your browser.
 

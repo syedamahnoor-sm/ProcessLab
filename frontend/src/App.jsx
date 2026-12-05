@@ -1,15 +1,48 @@
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import AppLayout from './components/AppLayout.jsx'
-import DesignPreview from './pages/DesignPreview.jsx'
+import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling, practiceModules } from './modules.js'
+import Landing from './pages/Landing.jsx'
+import Dashboard from './pages/Dashboard.jsx'
+import ModulePage from './pages/ModulePage.jsx'
+import NotFound from './pages/NotFound.jsx'
+import CpuScheduling from './pages/CpuScheduling.jsx'
+import MemoryAllocation from './pages/MemoryAllocation.jsx'
+import PageReplacement from './pages/PageReplacement.jsx'
+import DeadlockAvoidance from './pages/DeadlockAvoidance.jsx'
+import DiskScheduling from './pages/DiskScheduling.jsx'
+
+function AppRoutes() {
+  const { pathname } = useLocation()
+  const previousPath = useRef(pathname)
+
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }, [pathname])
+
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path={cpuScheduling.path} element={<CpuScheduling />} />
+        <Route path={memoryAllocation.path} element={<MemoryAllocation />} />
+        <Route path={pageReplacement.path} element={<PageReplacement />} />
+        <Route path={deadlockAvoidance.path} element={<DeadlockAvoidance />} />
+        <Route path={diskScheduling.path} element={<DiskScheduling />} />
+        {practiceModules.map((module) => (
+          <Route path={module.path} key={module.path} element={<ModulePage module={module} />} />
+        ))}
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<DesignPreview />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
-  )
+  return <BrowserRouter><AppRoutes /></BrowserRouter>
 }
