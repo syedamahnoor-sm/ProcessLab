@@ -1,0 +1,23 @@
+import EmptyState from './EmptyState.jsx'
+
+export default function ResultsTable({ columns, rows, caption, emptyMessage = 'No results available.' }) {
+  if (!rows.length) return <EmptyState message={emptyMessage} />
+
+  return (
+    <div className="simulation-table-scroll" role="region" aria-label={caption} tabIndex={0}>
+      <table>
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>{columns.map(({ key, label }) => <th scope="col" key={key}>{label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              {columns.map(({ key }) => <td key={key}>{row[key]}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

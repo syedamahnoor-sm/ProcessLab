@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 3 provides a public landing page, a learning workspace, and frontend pages introducing each planned module. The workspace header checks the Express `GET /api/health` endpoint. Interactive simulators, challenges, saved simulations, and progress tracking are planned.
+Phase 4 adds reusable simulator components and a CPU Scheduling input workspace. Choose an algorithm, configure processes, load sample inputs, and check the required fields. CPU scheduling execution, visualization, and results are planned for Phase 5. The other simulator and practice pages introduce planned features. The workspace header continues to check the Express `GET /api/health` endpoint.
 
 ## Frontend routes
 

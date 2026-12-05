@@ -323,3 +323,51 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 38rem) {
   .module-index li { grid-template-columns: 1fr; gap: 0.2rem; }
 }
+
+.cpu-workspace { max-width: 65rem; }
+.simulation-stack { display: grid; gap: 1.25rem; }
+.simulation-panel { min-width: 0; }
+.simulation-panel-content { margin-top: 1rem; }
+.simulation-fields, .simulation-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+}
+.simulation-fields { max-width: 42rem; }
+.simulation-field { display: grid; align-content: start; gap: 0.3rem; min-width: 0; }
+.simulation-field label { color: var(--forest); font-size: 0.9rem; font-weight: 650; }
+.simulation-field input, .simulation-field select { width: 100%; min-width: 0; }
+.field-help, .field-error, .validation-status { font-size: 0.875rem; }
+.field-help { color: var(--muted); }
+.field-error, .validation-status[data-invalid="true"] { color: var(--error); }
+.simulation-field [aria-invalid="true"] { border-color: var(--error); }
+.validation-status { color: var(--success); }
+.validation-status:not(:empty) { margin-top: 0.65rem; }
+.simulation-table-scroll { max-width: 100%; overflow-x: auto; }
+.process-input-table { min-width: 19rem; }
+.process-input-table td, .process-input-table th { vertical-align: top; }
+.process-input-table .simulation-field { min-width: 4.5rem; }
+.process-input-table tbody th { color: var(--forest); padding-top: 1rem; }
+.simulation-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.simulation-controls { display: grid; gap: 0.7rem; }
+.simulation-controls .simulation-field { max-width: 10rem; }
+.step-status { font-weight: 650; color: var(--forest); }
+.simulation-empty {
+  border: 1px dashed var(--sage);
+  border-radius: var(--radius);
+  background: var(--cream);
+  color: var(--muted);
+  padding: 1rem;
+}
+.step-explanation { margin-top: 1rem; }
+.step-explanation h3, .metric-card dt { color: var(--forest); font-weight: 650; }
+.step-explanation p { color: var(--muted); }
+.simulation-metrics { margin-bottom: 1rem; }
+.metric-card { padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.metric-card dd { color: var(--muted); margin-top: 0.25rem; }
+
+@media (max-width: 38rem) {
+  .process-input-table td, .process-input-table th { padding-inline: 0.35rem; }
+  .process-input-table .simulation-field { min-width: 4rem; }
+  .process-input-table .button { padding-inline: 0.55rem; }
+}
