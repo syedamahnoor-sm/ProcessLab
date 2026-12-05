@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 1 provides a temporary React welcome page and an Express `GET /api/health` endpoint. The page checks the endpoint with Fetch and displays the connection status.
+Phase 2 provides a responsive workspace preview with shared navigation, branding, and basic UI components. The header checks the Express `GET /api/health` endpoint with Fetch and displays the connection status. Simulator and practice modules are planned.
 
 ## Planned features and team
 
