@@ -48,16 +48,20 @@ function createSimulation(algorithm, input, quantum) {
   const timeline = []
   const steps = []
   let time = 0
+  let previousEvent = ''
 
   function record(runningProcessId, ready, explanation) {
+    const arriving = arrivals.filter((job) => job.arrivalTime === time).map(({ id }) => id)
+    const arrivalEvent = arriving.length ? `${arriving.join(', ')} ${arriving.length === 1 ? 'arrives' : 'arrive'} at time ${time}.` : ''
     steps.push({
       time,
       runningProcessId,
       readyQueue: ready.map(({ id }) => id),
       remainingBurstTimes: Object.fromEntries(jobs.map(({ id, remaining }) => [id, remaining])),
       completedProcesses: jobs.filter(({ remaining }) => remaining === 0).map(({ id }) => id),
-      explanation,
+      explanation: [previousEvent, arrivalEvent, explanation].filter(Boolean).join(' '),
     })
+    previousEvent = ''
   }
 
   function idleUntil(nextArrival) {
@@ -66,13 +70,38 @@ function createSimulation(algorithm, input, quantum) {
     time = nextArrival
   }
 
-  function run(job, duration, ready, explanation) {
+  function run(job, duration, ready, explanation, compareReady) {
     record(job.id, ready, explanation)
     job.firstExecutionTime ??= time
-    timeline.push({ processId: job.id, startTime: time, endTime: time + duration })
-    time += duration
-    job.remaining -= duration
-    if (job.remaining === 0) job.completionTime = time
+    const endTime = time + duration
+    timeline.push({ processId: job.id, startTime: time, endTime })
+
+    // Record arrivals inside an uninterrupted segment without splitting the timeline.
+    const waiting = [...ready]
+    const startTime = time
+    for (const arrivalTime of new Set(arrivals
+      .filter((candidate) => candidate.arrivalTime > startTime && candidate.arrivalTime < endTime)
+      .map((candidate) => candidate.arrivalTime))) {
+      waiting.push(...arrivals.filter((candidate) => candidate.arrivalTime === arrivalTime))
+      job.remaining -= arrivalTime - time
+      time = arrivalTime
+      if (compareReady) waiting.sort(compareReady)
+      const tied = algorithm === 'SRTF' && waiting[0].remaining === job.remaining
+      record(job.id, waiting, tied
+        ? `${job.id} keeps running because an equal remaining time does not trigger preemption.`
+        : `${job.id} continues running.`)
+    }
+
+    job.remaining -= endTime - time
+    time = endTime
+    if (job.remaining === 0) {
+      job.completionTime = time
+      previousEvent = `${job.id} completed.`
+    } else {
+      previousEvent = algorithm === 'Round Robin'
+        ? `${job.id}'s time quantum expired and it returned to the back of the ready queue.`
+        : `${job.id} was preempted and returned to the ready queue.`
+    }
   }
 
   function finish() {
@@ -86,7 +115,7 @@ function createSimulation(algorithm, input, quantum) {
   return { arrivals, get time() { return time }, idleUntil, run, finish }
 }
 
-function nonPreemptive(algorithm, processes, compare, reason) {
+function nonPreemptive(algorithm, processes, compare, reason, tieValue) {
   const simulation = createSimulation(algorithm, processes)
   const pending = [...simulation.arrivals]
 
@@ -96,26 +125,32 @@ function nonPreemptive(algorithm, processes, compare, reason) {
     const ready = pending.filter((job) => job.arrivalTime <= simulation.time).sort(compare)
     const [job, ...waiting] = ready
     pending.splice(pending.indexOf(job), 1)
-    simulation.run(job, job.burstTime, waiting, `${job.id} runs to completion. ${reason}`)
+    const tied = waiting.length && tieValue(job) === tieValue(waiting[0])
+    const tie = tied ? ' Ties use arrival time, then input order.' : ''
+    simulation.run(job, job.burstTime, waiting, `${job.id} runs to completion. ${reason}${tie}`, compare)
   }
 
   return simulation.finish()
 }
 
 export function fcfs(processes) {
-  return nonPreemptive('FCFS', processes, arrivalOrder, 'It arrived first among ready processes.')
+  return nonPreemptive('FCFS', processes, arrivalOrder, 'It arrived first among ready processes.', (job) => job.arrivalTime)
 }
 
 export function sjf(processes) {
   return nonPreemptive('SJF', processes,
     (a, b) => a.burstTime - b.burstTime || arrivalOrder(a, b),
-    'It has the shortest burst among ready processes.')
+    'It has the shortest burst among ready processes.', (job) => job.burstTime)
 }
 
 export function priorityScheduling(processes) {
   return nonPreemptive('Priority Scheduling', processes,
     (a, b) => a.priority - b.priority || arrivalOrder(a, b),
-    'It has the highest priority among ready processes.')
+    'It has the highest priority among ready processes.', (job) => job.priority)
+}
+
+function remainingOrder(a, b) {
+  return a.remaining - b.remaining || arrivalOrder(a, b)
 }
 
 export function srtf(processes) {
@@ -125,7 +160,7 @@ export function srtf(processes) {
   while (pending.length) {
     if (pending[0].arrivalTime > simulation.time) simulation.idleUntil(pending[0].arrivalTime)
     const ready = pending.filter((job) => job.arrivalTime <= simulation.time)
-      .sort((a, b) => a.remaining - b.remaining || arrivalOrder(a, b))
+      .sort(remainingOrder)
     const [job, ...waiting] = ready
 
     // An arrival only interrupts the current job if its burst is strictly shorter
@@ -138,7 +173,7 @@ export function srtf(processes) {
     const decision = preempting
       ? `${job.id} runs until a shorter job arrives at time ${preempting.arrivalTime}.`
       : `${job.id} has the shortest remaining time and runs to completion.`
-    simulation.run(job, duration, waiting, decision)
+    simulation.run(job, duration, waiting, decision, remainingOrder)
     if (job.remaining === 0) pending.splice(pending.indexOf(job), 1)
   }
 

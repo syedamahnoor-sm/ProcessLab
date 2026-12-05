@@ -30,10 +30,10 @@ function assertInvariants(schedule, input, quantum) {
 
   const remaining = Object.fromEntries(input.map(({ id, burstTime }) => [id, burstTime]))
   let time = 0
-  for (const [index, { processId, startTime, endTime }] of result.timeline.entries()) {
+  for (const { processId, startTime, endTime } of result.timeline) {
     assert.equal(startTime, time, 'Timeline must be contiguous')
     assert.ok(endTime > startTime, 'Each segment must have positive duration')
-    const step = result.steps[index]
+    const step = result.steps.find((snapshot) => snapshot.time === startTime)
     assert.equal(step.time, startTime)
     assert.equal(step.runningProcessId, processId === 'IDLE' ? null : processId)
     assert.deepEqual(step.remainingBurstTimes, remaining)
@@ -53,7 +53,7 @@ function assertInvariants(schedule, input, quantum) {
     time = endTime
   }
   assert.equal(result.totalTime, time)
-  assert.equal(result.steps.length, result.timeline.length + 1)
+  assert.ok(result.steps.length >= result.timeline.length + 1)
   assert.equal(result.steps.at(-1).time, time)
   assert.equal(result.steps.at(-1).runningProcessId, null)
   assert.deepEqual(result.steps.at(-1).readyQueue, [])
@@ -124,7 +124,7 @@ test('Round Robin: arrivals during a slice and at its end join before the runnin
   const input = [process('A', 0, 5), process('B', 0, 1), process('D', 3, 1), process('C', 2, 1)]
   const result = assertInvariants(roundRobin, input, 3)
   assertTimeline(result, [['A', 0, 3], ['B', 3, 4], ['C', 4, 5], ['D', 5, 6], ['A', 6, 8]])
-  assert.deepEqual(result.steps[1].readyQueue, ['C', 'D', 'A'])
+  assert.deepEqual(result.steps.find(({ time }) => time === 3).readyQueue, ['C', 'D', 'A'])
 })
 
 test('Round Robin: rejects invalid quantum and excessive slice count', () => {
@@ -144,4 +144,51 @@ test('Priority Scheduling: rejects missing, negative, fractional and non-numeric
   for (const priority of [undefined, -1, 0.5, '1', NaN]) {
     assert.throws(() => priorityScheduling([{ id: 'A', arrivalTime: 0, burstTime: 1, priority }]), /priority/)
   }
+})
+
+test('arrival snapshots inside an FCFS segment preserve the timeline and synchronize remaining time', () => {
+  const result = fcfs([process('A', 2, 5), process('B', 4, 1), process('C', 9, 2)])
+  assertTimeline(result, [['IDLE', 0, 2], ['A', 2, 7], ['B', 7, 8], ['IDLE', 8, 9], ['C', 9, 11]])
+  assert.deepEqual(result.steps.map(({ time }) => time), [0, 2, 4, 7, 8, 9, 11])
+  const [, , arrival, completion, idle, , final] = result.steps
+  assert.equal(arrival.runningProcessId, 'A')
+  assert.deepEqual(arrival.readyQueue, ['B'])
+  assert.deepEqual(arrival.remainingBurstTimes, { A: 3, B: 1, C: 2 })
+  assert.match(arrival.explanation, /B arrives at time 4/)
+  assert.deepEqual(completion.completedProcesses, ['A'])
+  assert.match(completion.explanation, /A completed/)
+  assert.equal(idle.runningProcessId, null)
+  assert.deepEqual(idle.readyQueue, [])
+  assert.deepEqual(final.completedProcesses, ['A', 'B', 'C'])
+  assert.deepEqual(final.remainingBurstTimes, { A: 0, B: 0, C: 0 })
+})
+
+test('SRTF snapshots distinguish a tie arrival from a later preemption', () => {
+  const result = srtf([process('A', 0, 6), process('B', 2, 4), process('C', 3, 1)])
+  const [, tie, preemption] = result.steps
+  assert.equal(tie.runningProcessId, 'A')
+  assert.deepEqual(tie.remainingBurstTimes, { A: 4, B: 4, C: 1 })
+  assert.match(tie.explanation, /equal remaining time/)
+  assert.equal(preemption.runningProcessId, 'C')
+  assert.deepEqual(preemption.readyQueue, ['A', 'B'])
+  assert.deepEqual(preemption.remainingBurstTimes, { A: 3, B: 4, C: 1 })
+  assert.match(preemption.explanation, /A was preempted/)
+})
+
+test('Round Robin snapshots keep FIFO order during a slice and at the boundary', () => {
+  const result = roundRobin([process('A', 0, 5), process('B', 0, 1), process('C', 2, 1), process('D', 3, 1)], 3)
+  const [, during, boundary] = result.steps
+  assert.equal(during.runningProcessId, 'A')
+  assert.deepEqual(during.readyQueue, ['B', 'C'])
+  assert.equal(during.remainingBurstTimes.A, 3)
+  assert.equal(boundary.runningProcessId, 'B')
+  assert.deepEqual(boundary.readyQueue, ['C', 'D', 'A'])
+  assert.equal(boundary.remainingBurstTimes.A, 2)
+  assert.match(boundary.explanation, /time quantum expired/)
+})
+
+test('SJF and Priority keep the ready list sorted by their selection rules during execution', () => {
+  const input = [process('A', 0, 5, 0), process('B', 1, 3, 1), process('C', 2, 1, 3)]
+  assert.deepEqual(sjf(input).steps.find(({ time }) => time === 2).readyQueue, ['C', 'B'])
+  assert.deepEqual(priorityScheduling(input).steps.find(({ time }) => time === 2).readyQueue, ['B', 'C'])
 })

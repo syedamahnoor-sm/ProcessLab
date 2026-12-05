@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 5 runs all five CPU Scheduling algorithms in the browser and shows the execution timeline, idle intervals and process completion times. Interactive playback, performance metrics and the other simulators are planned. The workspace still checks the Express `GET /api/health` endpoint.
+Phase 6 adds interactive CPU Scheduling playback. The Gantt chart shows proportional process and idle intervals, a time cursor, and executed portions of the timeline. The ready queue, current process status, and explanations update together at arrivals and scheduling decisions. Play, pause, move between events, reset playback, or change speed. Detailed execution and completion tables are available below the visualizations. Performance metrics and the other simulators are planned. The workspace still checks the Express `GET /api/health` endpoint.
 
 ## Frontend routes
 

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
+import CpuPlayback from '../components/simulation/CpuPlayback.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
@@ -57,6 +58,7 @@ export default function CpuScheduling() {
   const [checked, setChecked] = useState(false)
   const [result, setResult] = useState(null)
   const [runError, setRunError] = useState('')
+  const [runNumber, setRunNumber] = useState(0)
   const nextId = useRef(2)
   const isRoundRobin = algorithm === 'Round Robin'
   const visibleFields = algorithm === 'Priority Scheduling' ? fields : fields.slice(0, 2)
@@ -122,6 +124,7 @@ export default function CpuScheduling() {
 
     try {
       setResult(cpuSchedulers[algorithm](inputs, Number(quantum)))
+      setRunNumber((number) => number + 1)
     } catch (error) {
       setRunError(error.message)
     }
@@ -200,23 +203,34 @@ export default function CpuScheduling() {
           </div>
           <p role="status" className="validation-status" data-invalid={checked && (invalid || Boolean(runError))}>
             {checked && (invalid ? 'Review the highlighted input errors.'
-              : runError || (result ? 'Simulation complete. See the timeline and completion results below.' : 'Inputs are valid.'))}
+              : runError || (result ? 'Schedule calculated. Use the playback controls to explore each event.' : 'Inputs are valid.'))}
           </p>
         </SimulationPanel>
       </form>
 
       <div className="simulation-stack mt-5">
-        <SimulationPanel title="Execution timeline"
-          description={result ? `${result.algorithm} completed in ${result.totalTime} elapsed time units.`
-            : 'Run a simulation to see when each process runs and when the CPU is idle.'}>
-          <ResultsTable columns={timelineColumns} caption="CPU execution timeline"
-            rows={result?.timeline.map((segment) => ({ ...segment, id: segment.startTime })) ?? []}
-            emptyMessage="No execution timeline yet." />
-        </SimulationPanel>
-        <SimulationPanel title="Process completion">
-          <ResultsTable columns={completionColumns} rows={result?.completion ?? []}
-            caption="CPU process completion times" emptyMessage="No process completion times yet." />
-        </SimulationPanel>
+        {result ? (
+          <>
+            <CpuPlayback key={runNumber} result={result} />
+            <details className="simulation-details">
+              <summary>Calculated execution and completion tables</summary>
+              <div className="simulation-stack mt-4">
+                <SimulationPanel title="Execution timeline"
+                  description={`${result.algorithm} completed in ${result.totalTime} elapsed time units.`}>
+                  <ResultsTable columns={timelineColumns} caption="CPU execution timeline"
+                    rows={result.timeline.map((segment) => ({ ...segment, id: segment.startTime }))} />
+                </SimulationPanel>
+                <SimulationPanel title="Process completion">
+                  <ResultsTable columns={completionColumns} rows={result.completion} caption="CPU process completion times" />
+                </SimulationPanel>
+              </div>
+            </details>
+          </>
+        ) : (
+          <SimulationPanel title="CPU timeline playback">
+            <EmptyState message="Run a simulation to see the timeline, ready queue, and process status." />
+          </SimulationPanel>
+        )}
       </div>
     </div>
   )
