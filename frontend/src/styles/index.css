@@ -371,3 +371,8 @@ tbody tr:last-child > * { border-bottom: 0; }
   .process-input-table .simulation-field { min-width: 4rem; }
   .process-input-table .button { padding-inline: 0.55rem; }
 }
+
+@media (max-width: 38rem) {
+  .simulation-results-table { font-size: 0.875rem; }
+  .simulation-results-table th, .simulation-results-table td { padding-inline: 0.35rem; }
+}

@@ -8,7 +8,7 @@ export default function Dashboard() {
     <>
       <PageHeader title="Welcome to the workspace">
         Explore how operating systems schedule processes, manage memory, and coordinate shared resources.
-        Each module introduces the concept and the algorithms planned for its simulator.
+        Run CPU Scheduling or explore the other simulator guides.
       </PageHeader>
       <section aria-labelledby="simulators-heading">
         <h2 className="section-title" id="simulators-heading">Simulators</h2>
@@ -16,7 +16,7 @@ export default function Dashboard() {
           {simulatorModules.map(({ path, title, description, algorithms }) => (
             <Card title={title} key={path} className="workspace-card">
               <p className="card-copy">{description}</p>
-              <p className="algorithm-summary"><strong>Planned algorithms</strong> {algorithms.join(', ')}</p>
+              <p className="algorithm-summary"><strong>{path === '/simulators/cpu-scheduling' ? 'Available algorithms' : 'Planned algorithms'}</strong> {algorithms.join(', ')}</p>
               <Link className="text-link" to={path}>Explore {title}</Link>
             </Card>
           ))}

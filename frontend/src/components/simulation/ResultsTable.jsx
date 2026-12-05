@@ -5,7 +5,7 @@ export default function ResultsTable({ columns, rows, caption, emptyMessage = 'N
 
   return (
     <div className="simulation-table-scroll" role="region" aria-label={caption} tabIndex={0}>
-      <table>
+      <table className="simulation-results-table">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>{columns.map(({ key, label }) => <th scope="col" key={key}>{label}</th>)}</tr>

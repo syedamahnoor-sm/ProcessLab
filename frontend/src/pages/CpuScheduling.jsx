@@ -4,11 +4,9 @@ import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
-import MetricCard from '../components/simulation/MetricCard.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
-import SimulationControls from '../components/simulation/SimulationControls.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
-import StepExplanation from '../components/simulation/StepExplanation.jsx'
+import { cpuSchedulers, schedulingLimits } from '../algorithms/cpuScheduling.js'
 import { cpuScheduling } from '../modules.js'
 
 const fields = [
@@ -22,13 +20,21 @@ const algorithmDescriptions = {
   SJF: 'The ready process with the shortest CPU burst runs next.',
   SRTF: 'The ready process with the shortest remaining time runs next.',
   'Round Robin': 'Ready processes take turns for up to one time quantum.',
-  'Priority Scheduling': 'The scheduler chooses ready processes by priority.',
+  'Priority Scheduling': 'Smaller numbers mean higher priority. The chosen process runs to completion.',
 }
 
-const resultColumns = [
+const timelineColumns = [
+  { key: 'processId', label: 'Process' },
+  { key: 'startTime', label: 'Start' },
+  { key: 'endTime', label: 'End' },
+]
+
+const completionColumns = [
   { key: 'id', label: 'Process' },
-  { key: 'waiting', label: 'Waiting time' },
-  { key: 'turnaround', label: 'Turnaround time' },
+  { key: 'arrivalTime', label: 'Arrival' },
+  { key: 'burstTime', label: 'Burst' },
+  { key: 'firstExecutionTime', label: 'First execution' },
+  { key: 'completionTime', label: 'Completion' },
 ]
 
 function blankProcess(id) {
@@ -40,6 +46,7 @@ function integerError(value, minimum) {
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < minimum) {
     return minimum === 0 ? 'Enter a whole number of 0 or more.' : 'Enter a whole number of 1 or more.'
   }
+  if (Number(value) > schedulingLimits.time) return `Use a value of ${schedulingLimits.time} or less.`
   return ''
 }
 
@@ -48,6 +55,8 @@ export default function CpuScheduling() {
   const [processes, setProcesses] = useState([blankProcess(1)])
   const [quantum, setQuantum] = useState('')
   const [checked, setChecked] = useState(false)
+  const [result, setResult] = useState(null)
+  const [runError, setRunError] = useState('')
   const nextId = useRef(2)
   const isRoundRobin = algorithm === 'Round Robin'
   const visibleFields = algorithm === 'Priority Scheduling' ? fields : fields.slice(0, 2)
@@ -60,17 +69,25 @@ export default function CpuScheduling() {
     visibleFields.some(({ key, minimum }) => integerError(process[key], minimum)))
   const invalid = Boolean(processError || quantumError || invalidRows)
 
+  function clearResult() {
+    setResult(null)
+    setRunError('')
+  }
+
   function addProcess() {
+    clearResult()
     const process = blankProcess(nextId.current++)
     setProcesses((current) => [...current, process])
   }
 
   function updateProcess(id, field, value) {
+    clearResult()
     setProcesses((current) => current.map((process) =>
       process.id === id ? { ...process, [field]: value } : process))
   }
 
   function loadExample() {
+    clearResult()
     setProcesses([
       { id: 'P1', arrival: '0', burst: '5', priority: '2' },
       { id: 'P2', arrival: '1', burst: '3', priority: '1' },
@@ -82,6 +99,7 @@ export default function CpuScheduling() {
   }
 
   function resetInputs() {
+    clearResult()
     setAlgorithm(cpuScheduling.algorithms[0])
     setProcesses([blankProcess(1)])
     setQuantum('')
@@ -89,9 +107,24 @@ export default function CpuScheduling() {
     setChecked(false)
   }
 
-  function checkInputs(event) {
+  function runSimulation(event) {
     event.preventDefault()
     setChecked(true)
+    clearResult()
+    if (invalid) return
+
+    const inputs = processes.map(({ id, arrival, burst, priority }) => ({
+      id,
+      arrivalTime: Number(arrival),
+      burstTime: Number(burst),
+      ...(algorithm === 'Priority Scheduling' ? { priority: Number(priority) } : {}),
+    }))
+
+    try {
+      setResult(cpuSchedulers[algorithm](inputs, Number(quantum)))
+    } catch (error) {
+      setRunError(error.message)
+    }
   }
 
   return (
@@ -101,16 +134,16 @@ export default function CpuScheduling() {
         <PageHeader title={cpuScheduling.title}>{cpuScheduling.description}</PageHeader>
       </div>
 
-      <form className="simulation-stack" onSubmit={checkInputs} noValidate>
+      <form className="simulation-stack" onSubmit={runSimulation} noValidate>
         <SimulationPanel title="Algorithm selection">
           <div className="simulation-fields">
             <AlgorithmSelector options={cpuScheduling.algorithms} value={algorithm}
-              onChange={setAlgorithm} description={algorithmDescriptions[algorithm]} />
+              onChange={(value) => { clearResult(); setAlgorithm(value) }} description={algorithmDescriptions[algorithm]} />
             {isRoundRobin && (
               <FormField label="Time quantum" helper="CPU time units per turn."
                 error={checked ? quantumError : ''}>
                 <input inputMode="numeric" required value={quantum}
-                  onChange={(event) => setQuantum(event.target.value)} />
+                  onChange={(event) => { clearResult(); setQuantum(event.target.value) }} />
               </FormField>
             )}
           </div>
@@ -144,7 +177,10 @@ export default function CpuScheduling() {
                       ))}
                       <td>
                         <Button className="button-secondary" aria-label={`Remove ${process.id}`}
-                          onClick={() => setProcesses((current) => current.filter(({ id }) => id !== process.id))}>
+                          onClick={() => {
+                            clearResult()
+                            setProcesses((current) => current.filter(({ id }) => id !== process.id))
+                          }}>
                           Remove
                         </Button>
                       </td>
@@ -156,34 +192,30 @@ export default function CpuScheduling() {
           ) : <EmptyState message="No processes configured." />}
           {checked && processError && <p className="field-error">{processError}</p>}
           <div className="simulation-actions mt-4">
-            <Button className="button-secondary" onClick={addProcess}>Add process</Button>
+            <Button className="button-secondary" disabled={processes.length >= schedulingLimits.processes} onClick={addProcess}>Add process</Button>
             <Button className="button-secondary" onClick={loadExample}>Load example</Button>
             <Button className="button-secondary" onClick={resetInputs}>Reset inputs</Button>
-            <Button type="submit">Check inputs</Button>
+            <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
+            <Button type="submit">Run simulation</Button>
           </div>
-          <p role="status" className="validation-status" data-invalid={checked && invalid}>
-            {checked && (invalid ? 'Review the highlighted input errors.' : 'Inputs are valid. Simulation execution is planned.')}
+          <p role="status" className="validation-status" data-invalid={checked && (invalid || Boolean(runError))}>
+            {checked && (invalid ? 'Review the highlighted input errors.'
+              : runError || (result ? 'Simulation complete. See the timeline and completion results below.' : 'Inputs are valid.'))}
           </p>
         </SimulationPanel>
       </form>
 
       <div className="simulation-stack mt-5">
-        <SimulationPanel title="Simulation visualization">
-          <EmptyState message="The CPU timeline will appear here once simulation execution is available." />
-          <StepExplanation explanation="Run a simulation to see what happens at each step." />
+        <SimulationPanel title="Execution timeline"
+          description={result ? `${result.algorithm} completed in ${result.totalTime} elapsed time units.`
+            : 'Run a simulation to see when each process runs and when the CPU is idle.'}>
+          <ResultsTable columns={timelineColumns} caption="CPU execution timeline"
+            rows={result?.timeline.map((segment) => ({ ...segment, id: segment.startTime })) ?? []}
+            emptyMessage="No execution timeline yet." />
         </SimulationPanel>
-        <SimulationPanel title="Execution controls"
-          description="Simulation execution will be available in Phase 5.">
-          <SimulationControls />
-          <Button className="mt-4" disabled>Run simulation</Button>
-        </SimulationPanel>
-        <SimulationPanel title="Results and performance metrics">
-          <dl className="simulation-metrics">
-            <MetricCard label="Average waiting time" />
-            <MetricCard label="Average turnaround time" />
-          </dl>
-          <ResultsTable columns={resultColumns} rows={[]} caption="CPU Scheduling results"
-            emptyMessage="Process results will appear after a simulation runs." />
+        <SimulationPanel title="Process completion">
+          <ResultsTable columns={completionColumns} rows={result?.completion ?? []}
+            caption="CPU process completion times" emptyMessage="No process completion times yet." />
         </SimulationPanel>
       </div>
     </div>

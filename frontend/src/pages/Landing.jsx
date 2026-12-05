@@ -22,7 +22,7 @@ export default function Landing() {
             <p className="eyebrow">Operating systems lab</p>
             <PageHeader title="Explore operating systems">
               ProcessLab is a learning workspace for understanding how computers share CPU time,
-              manage memory, and coordinate resources through guided exploration and planned interactive simulations.
+              manage memory, and coordinate resources through guided exploration and interactive simulations.
             </PageHeader>
             <Button to="/dashboard">Launch workspace <span aria-hidden="true">&rarr;</span></Button>
           </div>
@@ -38,7 +38,7 @@ export default function Landing() {
         </section>
         <section id="modules" tabIndex={-1} className="public-section" aria-labelledby="module-heading">
           <h2 className="section-title" id="module-heading">Five simulation modules</h2>
-          <p className="card-copy">Explore the module guides now. Interactive simulators are planned.</p>
+          <p className="card-copy">Run CPU Scheduling or explore the guides for the other planned simulators.</p>
           <ul className="module-index">
             {simulatorModules.map(({ path, title, description }) => (
               <li key={path}>
@@ -50,7 +50,7 @@ export default function Landing() {
         </section>
         <section className="public-section learning-note" aria-labelledby="learning-heading">
           <h2 className="section-title" id="learning-heading">How ProcessLab supports learning</h2>
-          <p>Start with a concept and learn what decisions the operating system makes. Future simulations will let you compare how different algorithms handle the same workload.</p>
+          <p>Start with a concept and learn what decisions the operating system makes. Run the same workload with different CPU scheduling algorithms and inspect each execution timeline.</p>
         </section>
       </main>
       <footer className="public-footer">

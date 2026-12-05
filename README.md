@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 4 adds reusable simulator components and a CPU Scheduling input workspace. Choose an algorithm, configure processes, load sample inputs, and check the required fields. CPU scheduling execution, visualization, and results are planned for Phase 5. The other simulator and practice pages introduce planned features. The workspace header continues to check the Express `GET /api/health` endpoint.
+Phase 5 runs all five CPU Scheduling algorithms in the browser and shows the execution timeline, idle intervals and process completion times. Interactive playback, performance metrics and the other simulators are planned. The workspace still checks the Express `GET /api/health` endpoint.
 
 ## Frontend routes
 
@@ -21,6 +21,20 @@ Phase 4 adds reusable simulator components and a CPU Scheduling input workspace.
 | `/saved-simulations` | Saved Simulations |
 
 Unknown URLs show a page with a link back to the workspace.
+
+## CPU Scheduling conventions
+
+- FCFS, SJF and Priority Scheduling run the selected process to completion. SJF chooses the shortest burst among ready processes. In Priority Scheduling, smaller numbers mean higher priority.
+- SRTF preempts only when a newly arrived process has a strictly shorter remaining time. Ties use arrival time and then original input order, as do ties in the non-preemptive algorithms.
+- Round Robin takes jobs from a FIFO queue. Arrivals during a slice and at its exact end join the queue before the unfinished running job is requeued.
+- Timeline intervals use an inclusive start and exclusive end. Idle periods appear as `IDLE`.
+- The simulator accepts up to 50 processes, with integer arrival, burst, priority and quantum values no greater than 1,000,000. Round Robin is limited to 2,000 slices to bound browser memory usage.
+
+Run the algorithm tests from the repository root.
+
+```sh
+node --test frontend/src/algorithms/cpuScheduling.test.js
+```
 
 ## Planned features and team
 
