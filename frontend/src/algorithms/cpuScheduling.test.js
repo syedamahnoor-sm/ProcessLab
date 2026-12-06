@@ -192,3 +192,19 @@ test('SJF and Priority keep the ready list sorted by their selection rules durin
   assert.deepEqual(sjf(input).steps.find(({ time }) => time === 2).readyQueue, ['C', 'B'])
   assert.deepEqual(priorityScheduling(input).steps.find(({ time }) => time === 2).readyQueue, ['B', 'C'])
 })
+
+test('maximum-sized workload preserves elapsed time, bursts and FIFO slice limit', () => {
+  const input = Array.from({ length: 50 }, (_, index) => process('P' + index, 1_000_000, 40))
+  const result = assertInvariants(roundRobin, input, 1)
+  assert.equal(result.timeline.length, 2_001)
+  assert.deepEqual(result.timeline[0], { processId: 'IDLE', startTime: 0, endTime: 1_000_000 })
+  assert.deepEqual(result.timeline.slice(1, 51).map(({ processId }) => processId), input.map(({ id }) => id))
+  assert.equal(result.totalTime, 1_002_000)
+  assert.deepEqual(result.completion[0], {
+    id: 'P0', arrivalTime: 1_000_000, burstTime: 40,
+    firstExecutionTime: 1_000_000, completionTime: 1_001_951,
+  })
+  const maximumBurst = fcfs(input.map((job) => ({ ...job, burstTime: 1_000_000 })))
+  assert.equal(maximumBurst.totalTime, 51_000_000)
+  assert.equal(maximumBurst.completion.at(-1).completionTime, 51_000_000)
+})

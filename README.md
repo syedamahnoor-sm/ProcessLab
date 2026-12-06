@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 7 adds final CPU Scheduling metrics and comparison. The interactive Gantt chart, ready queue, process status and playback controls still follow scheduling events. Final metrics stay fixed during playback. The other simulators are planned, and the workspace still checks the Express `GET /api/health` endpoint.
+The public landing page, learning workspace, shared navigation, and CPU Scheduling simulator are ready for contributor handover. CPU Scheduling supports all five algorithms, interactive Gantt playback, ready queue and process status snapshots, final metrics, and workload comparison. Express provides the health endpoint used by the workspace. The remaining simulator routes are page foundations.
 
 ## Frontend routes
 
@@ -40,30 +40,31 @@ Unknown URLs show a page with a link back to the workspace.
 Run the scheduling and metrics tests from the repository root.
 
 ```sh
-node --test frontend/src/algorithms/cpuScheduling.test.js frontend/src/algorithms/cpuMetrics.test.js
+node --test "frontend/src/algorithms/*.test.js"
 ```
 
-## Planned features and team
+## Contribution status and team
 
-| Feature | Planned algorithms or scope | Owner |
+| Feature | Status and scope | Owner |
 | --- | --- | --- |
-| CPU Scheduling Simulator | FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
-| Memory Allocation Simulator | First Fit, Best Fit and Worst Fit | Syeda Addus Nizami |
-| Page Replacement Simulator | FIFO, LRU and Optimal | Syeda Addus Nizami |
-| Deadlock Avoidance Simulator | Banker's Algorithm | Iraj Dilawar |
-| Disk Scheduling Simulator | FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
-| Interactive Learning and Challenge Mode | Learning activities and practice challenges | Kaneez Fatima |
-| User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
-| Student Progress Dashboard | Activity and progress tracking | Kaneez Fatima |
+| CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
+| Memory Allocation Simulator | Planned. First Fit, Best Fit and Worst Fit | Syeda Addus Nizami |
+| Page Replacement Simulator | Planned. FIFO, LRU and Optimal | Syeda Addus Nizami |
+| Deadlock Avoidance Simulator | Planned. Banker's Algorithm | Iraj Dilawar |
+| Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
+| Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
+| User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
+| Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
 
 Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend integration. Kaneez Fatima also handles the backend API. All members share testing, debugging, documentation and the final presentation.
 
 ## Stack and structure
 
-The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. MongoDB with Mongoose, Recharts and custom CSS visualizations are planned for later phases. The project uses plain JavaScript, Git and GitHub.
+The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. MongoDB with Mongoose, Recharts and custom CSS visualizations are planned for later phases. The project uses plain JavaScript, Git, GitHub, and the Node.js built-in test runner.
 
-- `frontend/` contains the Vite application, with JSX and CSS in `src/`.
-- `backend/` contains the Express server and an environment configuration example.
+- `frontend/src/` contains routes, pages, shared components, styles, CPU algorithms, and their tests.
+- `backend/` contains the Express health server and `.env.example`.
+- `docs/` contains the [contributor guide](docs/CONTRIBUTOR-GUIDE.md).
 
 ## Setup
 

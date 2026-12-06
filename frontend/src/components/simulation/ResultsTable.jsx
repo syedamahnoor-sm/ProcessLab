@@ -13,7 +13,9 @@ export default function ResultsTable({ columns, rows, caption, emptyMessage = 'N
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              {columns.map(({ key }) => <td key={key}>{row[key]}</td>)}
+              {columns.map(({ key }, index) => index === 0
+                ? <th scope="row" key={key}>{row[key]}</th>
+                : <td key={key}>{row[key]}</td>)}
             </tr>
           ))}
         </tbody>

@@ -13,16 +13,22 @@ import DeadlockAvoidance from './pages/DeadlockAvoidance.jsx'
 import DiskScheduling from './pages/DiskScheduling.jsx'
 
 function AppRoutes() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const previousPath = useRef(pathname)
 
   useEffect(() => {
-    if (previousPath.current !== pathname) {
-      previousPath.current = pathname
+    const pathChanged = previousPath.current !== pathname
+    previousPath.current = pathname
+
+    const section = hash && document.getElementById(hash.slice(1))
+    if (section) {
+      section.focus({ preventScroll: true })
+      section.scrollIntoView()
+    } else if (pathChanged) {
       document.getElementById('main-content')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
-  }, [pathname])
+  }, [pathname, hash])
 
   return (
     <Routes>

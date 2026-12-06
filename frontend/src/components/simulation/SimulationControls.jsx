@@ -10,7 +10,7 @@ export default function SimulationControls({
 
   return (
     <div className="simulation-controls">
-      <p className="step-status">{totalSteps ? `Step ${currentStep} of ${totalSteps}` : 'No steps available'}</p>
+      <p className="step-status" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">{totalSteps ? `Step ${currentStep} of ${totalSteps}` : 'No steps available'}</p>
       <div className="simulation-actions">
         <Button disabled={inactive || playing || !onPlay} onClick={onPlay}>{atEnd && totalSteps ? 'Replay' : 'Play'}</Button>
         <Button className="button-secondary" disabled={inactive || !playing || !onPause} onClick={onPause}>Pause</Button>
