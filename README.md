@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-Phase 6 adds interactive CPU Scheduling playback. The Gantt chart shows proportional process and idle intervals, a time cursor, and executed portions of the timeline. The ready queue, current process status, and explanations update together at arrivals and scheduling decisions. Play, pause, move between events, reset playback, or change speed. Detailed execution and completion tables are available below the visualizations. Performance metrics and the other simulators are planned. The workspace still checks the Express `GET /api/health` endpoint.
+Phase 7 adds final CPU Scheduling metrics and comparison. The interactive Gantt chart, ready queue, process status and playback controls still follow scheduling events. Final metrics stay fixed during playback. The other simulators are planned, and the workspace still checks the Express `GET /api/health` endpoint.
 
 ## Frontend routes
 
@@ -30,10 +30,17 @@ Unknown URLs show a page with a link back to the workspace.
 - Timeline intervals use an inclusive start and exclusive end. Idle periods appear as `IDLE`.
 - The simulator accepts up to 50 processes, with integer arrival, burst, priority and quantum values no greater than 1,000,000. Round Robin is limited to 2,000 slices to bound browser memory usage.
 
-Run the algorithm tests from the repository root.
+## Performance metrics and comparison
+
+- Turnaround = completion minus arrival. Waiting = turnaround minus burst. Response = first execution minus arrival. The summary averages these values across completed processes.
+- Elapsed time starts at zero and includes initial and intermediate idle periods. Busy time sums the process intervals. Idle time is elapsed minus busy time. Utilization is busy divided by elapsed times 100. Throughput is completed processes divided by elapsed time.
+- Compare at least two algorithms on the same process rows. Enter a positive quantum for Round Robin and a priority for every process when including Priority Scheduling. Comparisons use the same limits listed above and report ties using unrounded values.
+- The model assumes one CPU and zero context-switch overhead. A workload can favor different algorithms depending on the objective.
+
+Run the scheduling and metrics tests from the repository root.
 
 ```sh
-node --test frontend/src/algorithms/cpuScheduling.test.js
+node --test frontend/src/algorithms/cpuScheduling.test.js frontend/src/algorithms/cpuMetrics.test.js
 ```
 
 ## Planned features and team

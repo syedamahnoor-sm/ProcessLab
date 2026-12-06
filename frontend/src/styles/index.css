@@ -412,3 +412,31 @@ tbody tr:last-child > * { border-bottom: 0; }
 .process-status[data-status="Completed"], .process-status[data-status="Not arrived"] { background: var(--cream); }
 .simulation-details { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; background: var(--white); min-width: 0; }
 .simulation-details summary { cursor: pointer; font-weight: 650; color: var(--forest); }
+
+.cpu-metric-grid, .cpu-metric-secondary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.cpu-metric-grid .metric-card { background: var(--cream); border-top: 3px solid var(--sage); }
+.cpu-metric-grid dd:first-of-type { color: var(--forest); font-size: 1.5rem; font-weight: 700; }
+.cpu-metric-secondary dt, .cpu-comparison-options legend { font-weight: 650; }
+.cpu-metric-secondary dd, .cpu-comparison-notes dd { color: var(--muted); }
+.cpu-comparison-options { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 1rem; }
+.cpu-comparison-options label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2rem; }
+.cpu-comparison-options input[type="checkbox"] { appearance: auto; padding: 0; min-height: 0; width: 1rem; height: 1rem; accent-color: var(--forest); }
+.cpu-comparison-results { display: grid; gap: 1.25rem; margin-top: 1rem; min-width: 0; }
+.cpu-comparison-chart { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.cpu-comparison-chart figcaption { color: var(--forest); font-weight: 700; margin-bottom: 0.55rem; }
+.cpu-comparison-chart .simulation-field { max-width: 21rem; margin-bottom: 0.55rem; }
+.cpu-chart-bars { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) auto; gap: 0.45rem 0.5rem; margin-top: 0.75rem; }
+.cpu-chart-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.cpu-chart-bars strong { font-variant-numeric: tabular-nums; }
+.cpu-bar-track { display: block; background: var(--tint); height: 0.8rem; }
+.cpu-bar-track > span { display: block; background: var(--forest); height: 100%; }
+.cpu-comparison-notes dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.cpu-comparison-notes dt { color: var(--forest); font-weight: 650; }
+@media (max-width: 38rem) {
+  .cpu-chart-bars { grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr) auto; font-size: 0.875rem; }
+}
