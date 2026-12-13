@@ -2,7 +2,7 @@ import Button from '../Button.jsx'
 import FormField from './FormField.jsx'
 
 export default function SimulationControls({
-  currentStep = 0, totalSteps = 0, playing = false, speed = 1, disabled = false,
+  firstStep = 1, currentStep = 0, totalSteps = 0, playing = false, speed = 1, disabled = false,
   onPlay, onPause, onPrevious, onNext, onReset, onSpeedChange,
 }) {
   const inactive = disabled || totalSteps === 0
@@ -14,7 +14,7 @@ export default function SimulationControls({
       <div className="simulation-actions">
         <Button disabled={inactive || playing || !onPlay} onClick={onPlay}>{atEnd && totalSteps ? 'Replay' : 'Play'}</Button>
         <Button className="button-secondary" disabled={inactive || !playing || !onPause} onClick={onPause}>Pause</Button>
-        <Button className="button-secondary" disabled={inactive || playing || currentStep <= 1 || !onPrevious} onClick={onPrevious}>Previous step</Button>
+        <Button className="button-secondary" disabled={inactive || playing || currentStep <= firstStep || !onPrevious} onClick={onPrevious}>Previous step</Button>
         <Button className="button-secondary" disabled={inactive || playing || atEnd || !onNext} onClick={onNext}>Next step</Button>
         <Button className="button-secondary" disabled={inactive || !onReset} onClick={onReset}>Reset playback</Button>
       </div>

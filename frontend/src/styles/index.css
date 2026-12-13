@@ -440,3 +440,26 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 38rem) {
   .cpu-chart-bars { grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr) auto; font-size: 0.875rem; }
 }
+
+.memory-map { margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.memory-map li {
+  padding: 0.65rem;
+  border-left: 4px solid transparent;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.memory-map li[data-selected="true"] { background: var(--cream); border-left-color: var(--forest); }
+.memory-bar { display: flex; height: 1.35rem; margin-top: 0.35rem; overflow: hidden; }
+.memory-bar span { flex: none; }
+.memory-free { background: repeating-linear-gradient(135deg, var(--tint) 0 5px, var(--sage) 5px 7px); }
+.memory-labels { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.85rem; }
+.memory-labels span { margin-top: 0.3rem; }
+.memory-labels i { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.3rem; }
+.memory-status[data-status="Allocated"] { color: white; background: var(--forest); }
+.memory-status[data-status="Unallocated"] { color: white; background: var(--error); }
+@media (prefers-reduced-motion: no-preference) {
+  .memory-map li, .memory-status { transition: background-color 180ms, border-color 180ms; }
+  .memory-bar span:not(.memory-free) { animation: memory-placement 200ms ease-out; }
+}
+@keyframes memory-placement { from { opacity: 0.35; } to { opacity: 1; } }

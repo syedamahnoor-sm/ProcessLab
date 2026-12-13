@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace, shared navigation, and CPU Scheduling simulator are ready for contributor handover. CPU Scheduling supports all five algorithms, interactive Gantt playback, ready queue and process status snapshots, final metrics, and workload comparison. Express provides the health endpoint used by the workspace. Memory Allocation runs three algorithms in the browser and reports process decisions and final block states. The remaining simulator routes are page foundations.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling and Memory Allocation are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Express provides the workspace health endpoint. The remaining simulator routes are page foundations.
 
 ## Frontend routes
 
@@ -48,12 +48,29 @@ Choose an algorithm and select **Run simulation**. The simulator considers reque
 
 Each block is an independent contiguous region. In this simplified variable-sized model, each successful request occupies space in one block and later processes can use the remaining capacity. In fixed partitioning, each partition holds one process at a time. If no single block fits, the process stays unallocated, memory stays unchanged and the next request proceeds. The simulator never splits a request or frees memory during a run.
 
-The results show the decision and remaining space immediately after each placement. The final block table lists assigned processes in allocation order, capacity, used space and free space. Editing the configuration clears the results. Phase 11 will add memory visualization, interactive playback, performance metrics and algorithm comparison.
+### Configure a workload
 
 - Add, edit or remove rows. IDs are automatic and unique within each list.
 - Use **Check inputs** with 1 to 50 blocks and 1 to 50 processes. Enter whole numbers from 1 to 1,000,000 KB. A request may exceed every block and total demand may exceed capacity. Incomplete or invalid lists show an unavailable total.
 - **Load example** keeps the selected algorithm and replaces both lists with blocks of 100, 500, 200, 300 and 600 KB (1,700 KB total) and requests of 212, 417, 112 and 426 KB (1,167 KB total).
 - **Reset inputs** restores First Fit and blank rows B1 and P1.
+
+### Inspect a run
+
+Step zero shows all blocks free and all requests pending. Each step records one attempt, including failures. The explanation identifies the request, examined blocks and decision, including free space before and after a successful placement. Bars use the largest block as their common scale. Stripes represent free space and labels list exact process sizes in placement order, including segments too small to see.
+
+Use **Previous step** and **Next step** to inspect snapshots or play at 0.5x, 1x or 2x. Pause to inspect a decision. Playback stops after the last request. **Replay** starts again and **Reset playback** returns to step zero while keeping the calculated results.
+
+Current figures track used and free memory, utilization and the counts of allocated, unallocated and pending processes. The final tables and performance figures always describe the completed run. The tables list each decision and the final capacity, assignments, used space and free space of each block.
+
+### Interpret metrics and compare strategies
+
+- Total capacity sums all original blocks. Total demand sums all requests. Used memory sums successful requests. Free memory equals capacity minus used memory.
+- Utilization is used memory divided by capacity times 100. Final allocation success is the percentage of all requests that received memory.
+- Each block with space left contributes one free region. The external fragmentation indicator is `(1 - largest free block / total free memory) * 100`. It measures how free space is distributed across regions. It does not measure unusable memory. When no free memory remains, the indicator is zero by convention.
+- Internal fragmentation is zero KB in this model because each allocation uses the exact request size. Real systems can incur overhead from alignment, rounding or fixed partitions.
+
+Select any two or all three algorithms under **Compare algorithms**. They receive identical ordered inputs. The table and bars compare results independently of playback. Each objective lists all tied leaders using unrounded values. Higher utilization can leave less room for a future large request, so the appropriate strategy depends on the workload and goal. Changing the primary algorithm preserves comparison results. Editing the workload clears both the run and comparison.
 
 ## Automated tests
 
@@ -68,7 +85,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Feature | Status and scope | Owner |
 | --- | --- | --- |
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
-| Memory Allocation Simulator | First Fit, Best Fit and Worst Fit execution with results and final block states | Syeda Addus Nizami |
+| Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Planned. FIFO, LRU and Optimal | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Planned. Banker's Algorithm | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |

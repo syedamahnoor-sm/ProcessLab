@@ -5,7 +5,9 @@ import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
-import SimulationControls from '../components/simulation/SimulationControls.jsx'
+import MemoryPlayback from '../components/simulation/MemoryPlayback.jsx'
+import MemoryPerformance from '../components/simulation/MemoryPerformance.jsx'
+import MemoryComparison from '../components/simulation/MemoryComparison.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
 import { allocateMemory } from '../algorithms/memoryAllocation.js'
@@ -73,6 +75,8 @@ export default function MemoryAllocation() {
   const [blocks, updateBlocks] = useState(makeRows('B'))
   const [processes, updateProcesses] = useState(makeRows('P'))
   const [result, setResult] = useState(null)
+  const [runNumber, setRunNumber] = useState(0)
+  const [workloadVersion, setWorkloadVersion] = useState(0)
   const [checked, setChecked] = useState(false)
   const nextBlock = useRef(2)
   const nextProcess = useRef(2)
@@ -80,28 +84,36 @@ export default function MemoryAllocation() {
   const requested = checkMemoryRows(processes)
   const invalid = capacity.total === null || requested.total === null
 
-  function setBlocks(rows) {
+  function clearWorkloadResults() {
     setResult(null)
+    setWorkloadVersion(version => version + 1)
+  }
+
+  function setBlocks(rows) {
+    clearWorkloadResults()
     updateBlocks(rows)
   }
 
   function setProcesses(rows) {
-    setResult(null)
+    clearWorkloadResults()
     updateProcesses(rows)
   }
 
   function runSimulation(event) {
     event.preventDefault()
     setChecked(true)
-    if (!invalid) setResult(allocateMemory(algorithm, blocks, processes))
+    if (invalid) return
+    setResult(allocateMemory(algorithm, blocks, processes))
+    setRunNumber(number => number + 1)
   }
 
   function replaceInputs(example) {
     const newBlocks = example ? makeRows('B', [100, 500, 200, 300, 600]) : makeRows('B')
     const newProcesses = example ? makeRows('P', [212, 417, 112, 426]) : makeRows('P')
     if (!example) setAlgorithm('First Fit')
-    setBlocks(newBlocks)
-    setProcesses(newProcesses)
+    clearWorkloadResults()
+    updateBlocks(newBlocks)
+    updateProcesses(newProcesses)
     nextBlock.current = newBlocks.length + 1
     nextProcess.current = newProcesses.length + 1
     setChecked(false)
@@ -117,6 +129,7 @@ export default function MemoryAllocation() {
           A fixed partition holds only one process at a time.
         </PageHeader>
       </div>
+      <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={runSimulation}>
         <SimulationPanel title="Configuration"
           description="Enter 1 to 50 blocks and 1 to 50 processes. Each size must be a whole number from 1 to 1,000,000 KB.">
@@ -152,7 +165,13 @@ export default function MemoryAllocation() {
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
-        <SimulationPanel title="Allocation results">
+        {result ? <MemoryPlayback key={runNumber} result={result} /> : (
+          <SimulationPanel title="Memory playback">
+            <EmptyState message="Run a simulation to inspect memory blocks and follow each request." />
+          </SimulationPanel>
+        )}
+        {result && <MemoryPerformance result={result} />}
+        <SimulationPanel title="Final allocation results">
           <ResultsTable caption="Process allocation decisions" columns={allocationColumns}
             emptyMessage="Run a simulation to see each process decision."
             rows={result?.allocations.map(row => ({
@@ -167,15 +186,9 @@ export default function MemoryAllocation() {
               ...block, processes: block.processes.join(', ') || 'None',
             })) ?? []} />
         </SimulationPanel>
-        <SimulationPanel title="Memory visualization">
-          <EmptyState message="Animated block placements are planned for Phase 11." />
-        </SimulationPanel>
-        <SimulationPanel title="Simulation controls" description="Step playback is planned for Phase 11.">
-          <SimulationControls disabled />
-        </SimulationPanel>
-        <SimulationPanel title="Performance metrics">
-          <EmptyState message="Memory performance metrics and algorithm comparison are planned for Phase 11." />
-        </SimulationPanel>
+        <div id="algorithm-comparison" className="min-w-0" tabIndex={-1}>
+          <MemoryComparison key={workloadVersion} blocks={blocks} processes={processes} onCheck={() => setChecked(true)} />
+        </div>
       </div>
     </div>
   )
