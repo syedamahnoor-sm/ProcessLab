@@ -7,8 +7,27 @@ import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
 import SimulationControls from '../components/simulation/SimulationControls.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
+import ResultsTable from '../components/simulation/ResultsTable.jsx'
+import { allocateMemory } from '../algorithms/memoryAllocation.js'
 import { checkMemoryRows, maxRows } from '../algorithms/memoryInputs.js'
 import { memoryAllocation } from '../modules.js'
+
+const allocationColumns = [
+  { key: 'id', label: 'Process' },
+  { key: 'requirement', label: 'Requested (KB)' },
+  { key: 'blockId', label: 'Block' },
+  { key: 'status', label: 'Status' },
+  { key: 'after', label: 'Remaining after (KB)' },
+  { key: 'explanation', label: 'Decision' },
+]
+
+const blockColumns = [
+  { key: 'id', label: 'Block' },
+  { key: 'capacity', label: 'Capacity (KB)' },
+  { key: 'processes', label: 'Allocated processes' },
+  { key: 'used', label: 'Used (KB)' },
+  { key: 'remaining', label: 'Remaining (KB)' },
+]
 
 const descriptions = {
   'First Fit': 'Select the first block with enough remaining capacity.',
@@ -51,14 +70,31 @@ function MemoryInputs({ blocks = false, rows, setRows, onAdd, validation, checke
 
 export default function MemoryAllocation() {
   const [algorithm, setAlgorithm] = useState('First Fit')
-  const [blocks, setBlocks] = useState(makeRows('B'))
-  const [processes, setProcesses] = useState(makeRows('P'))
+  const [blocks, updateBlocks] = useState(makeRows('B'))
+  const [processes, updateProcesses] = useState(makeRows('P'))
+  const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
   const nextBlock = useRef(2)
   const nextProcess = useRef(2)
   const capacity = checkMemoryRows(blocks)
   const requested = checkMemoryRows(processes)
   const invalid = capacity.total === null || requested.total === null
+
+  function setBlocks(rows) {
+    setResult(null)
+    updateBlocks(rows)
+  }
+
+  function setProcesses(rows) {
+    setResult(null)
+    updateProcesses(rows)
+  }
+
+  function runSimulation(event) {
+    event.preventDefault()
+    setChecked(true)
+    if (!invalid) setResult(allocateMemory(algorithm, blocks, processes))
+  }
 
   function replaceInputs(example) {
     const newBlocks = example ? makeRows('B', [100, 500, 200, 300, 600]) : makeRows('B')
@@ -81,14 +117,11 @@ export default function MemoryAllocation() {
           A fixed partition holds only one process at a time.
         </PageHeader>
       </div>
-      <form className="simulation-stack" noValidate onSubmit={event => {
-        event.preventDefault()
-        setChecked(true)
-      }}>
+      <form className="simulation-stack" noValidate onSubmit={runSimulation}>
         <SimulationPanel title="Configuration"
           description="Enter 1 to 50 blocks and 1 to 50 processes. Each size must be a whole number from 1 to 1,000,000 KB.">
           <AlgorithmSelector options={memoryAllocation.algorithms} value={algorithm}
-            onChange={setAlgorithm} description={descriptions[algorithm]} />
+            onChange={value => { setResult(null); setAlgorithm(value) }} description={descriptions[algorithm]} />
           <div className="simulation-actions mt-4">
             <Button className="button-secondary" onClick={() => replaceInputs(true)}>Load example</Button>
             <Button className="button-secondary" onClick={() => replaceInputs(false)}>Reset inputs</Button>
@@ -109,26 +142,39 @@ export default function MemoryAllocation() {
             <MetricCard label="Total requested" value={requested.total?.toLocaleString('en-US')} unit="KB" />
           </dl>
           <div className="simulation-actions">
-            <Button type="submit" className="button-secondary">Check inputs</Button>
-            <Button disabled>Run simulation</Button>
+            <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
+            <Button type="submit">Run simulation</Button>
           </div>
           <p role="status" className="validation-status" data-invalid={checked && invalid}>
-            {checked && (invalid ? 'Review the highlighted input errors.' : 'Inputs are valid.')}
+            {checked && (invalid ? 'Review the highlighted input errors.'
+              : result ? result.algorithm + ' completed. Review the results below.' : 'Inputs are valid.')}
           </p>
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
-        <SimulationPanel title="Memory visualization">
-          <EmptyState message="Block placements will appear here when allocation is available." />
+        <SimulationPanel title="Allocation results">
+          <ResultsTable caption="Process allocation decisions" columns={allocationColumns}
+            emptyMessage="Run a simulation to see each process decision."
+            rows={result?.allocations.map(row => ({
+              ...row, id: row.processId, blockId: row.blockId ?? 'None',
+              status: row.success ? 'Allocated' : 'Unallocated', after: row.after ?? 'N/A',
+            })) ?? []} />
         </SimulationPanel>
-        <SimulationPanel title="Simulation controls" description="This version supports input checks only. Playback is disabled.">
+        <SimulationPanel title="Final memory blocks">
+          <ResultsTable caption="Final memory block states" columns={blockColumns}
+            emptyMessage="Run a simulation to see the space left in each block."
+            rows={result?.finalBlocks.map(block => ({
+              ...block, processes: block.processes.join(', ') || 'None',
+            })) ?? []} />
+        </SimulationPanel>
+        <SimulationPanel title="Memory visualization">
+          <EmptyState message="Animated block placements are planned for Phase 11." />
+        </SimulationPanel>
+        <SimulationPanel title="Simulation controls" description="Step playback is planned for Phase 11.">
           <SimulationControls disabled />
         </SimulationPanel>
-        <SimulationPanel title="Allocation results">
-          <EmptyState message="Process assignments are unavailable until the allocation algorithms are implemented." />
-        </SimulationPanel>
         <SimulationPanel title="Performance metrics">
-          <EmptyState message="Performance metrics require a completed allocation." />
+          <EmptyState message="Memory performance metrics and algorithm comparison are planned for Phase 11." />
         </SimulationPanel>
       </div>
     </div>
