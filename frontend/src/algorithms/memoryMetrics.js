@@ -24,7 +24,7 @@ export function compareMemory(names, blocks, processes) {
   if (!Array.isArray(names) || names.length < 2 || names.length > 3 || new Set(names).size !== names.length) {
     throw new Error('Select two or three different algorithms.')
   }
-  return names.map(id => ({ id, ...memoryMetrics(allocateMemory(id, blocks, processes)) }))
+  return Array.from(names, id => ({ id, ...memoryMetrics(allocateMemory(id, blocks, processes)) }))
 }
 
 export function memoryLeaders(rows, key) {

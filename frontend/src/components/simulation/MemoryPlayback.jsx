@@ -44,7 +44,9 @@ export default function MemoryPlayback({ result }) {
     : state.processId + ' requested ' + state.requirement + ' KB. ' + state.explanation
   const details = state.success
     ? state.blockId + ' now has ' + state.after + ' KB free.'
-    : 'Unallocated. A request must fit in one contiguous region, even if separate regions together have enough space.'
+    : metrics.free >= state.requirement
+      ? 'Unallocated. The ' + metrics.free + ' KB free is spread across blocks. The largest contiguous region is only ' + metrics.largest + ' KB.'
+      : 'Unallocated. Only ' + metrics.free + ' KB remains in total.'
 
   return (
     <>
@@ -59,7 +61,7 @@ export default function MemoryPlayback({ result }) {
           onPrevious={() => setStep(step - 1)}
           onNext={() => setStep(step + 1)}
           onReset={() => { setPlaying(false); setStep(0) }} />
-        <StepExplanation step={step} explanation={explanation}
+        <StepExplanation step={step} playing={playing} explanation={explanation}
           details={step ? 'Examined ' + state.examined.join(', ') + '. ' + details : null} />
         <MemoryVisualization snapshot={state} processes={result.processes} />
         <h3 className="font-semibold mt-4 mb-2">Current step</h3>

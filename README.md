@@ -28,7 +28,8 @@ Unknown URLs show a page with a link back to the workspace.
 - SRTF preempts only when a newly arrived process has a strictly shorter remaining time. Ties use arrival time and then original input order, as do ties in the non-preemptive algorithms.
 - Round Robin takes jobs from a FIFO queue. Arrivals during a slice and at its exact end join the queue before the unfinished running job is requeued.
 - Timeline intervals use an inclusive start and exclusive end. Idle periods appear as `IDLE`.
-- The simulator accepts up to 50 processes, with integer arrival, burst, priority and quantum values no greater than 1,000,000. Round Robin is limited to 2,000 slices to bound browser memory usage.
+- Enter 1 to 50 processes. Arrival times start at zero. Burst, priority and quantum values start at one. All inputs must be whole numbers no greater than 1,000,000. Round Robin is limited to 2,000 slices to bound browser memory usage.
+- Play, pause or step through scheduling events at 0.5x, 1x or 2x. The Gantt chart, ready queue and process status follow the same event. For narrow chart segments, use the segment tooltip or expand the calculated execution timeline for exact times.
 
 ## Performance metrics and comparison
 
@@ -68,6 +69,7 @@ Current figures track used and free memory, utilization and the counts of alloca
 - Total capacity sums all original blocks. Total demand sums all requests. Used memory sums successful requests. Free memory equals capacity minus used memory.
 - Utilization is used memory divided by capacity times 100. Final allocation success is the percentage of all requests that received memory.
 - Each block with space left contributes one free region. The external fragmentation indicator is `(1 - largest free block / total free memory) * 100`. It measures how free space is distributed across regions. It does not measure unusable memory. When no free memory remains, the indicator is zero by convention.
+- In the First Fit example, 959 KB remains before the last request. The largest region has only 300 KB, so the 426 KB request cannot fit. Smaller requests can still use that space.
 - Internal fragmentation is zero KB in this model because each allocation uses the exact request size. Real systems can incur overhead from alignment, rounding or fixed partitions.
 
 Select any two or all three algorithms under **Compare algorithms**. They receive identical ordered inputs. The table and bars compare results independently of playback. Each objective lists all tied leaders using unrounded values. Higher utilization can leave less room for a future large request, so the appropriate strategy depends on the workload and goal. Changing the primary algorithm preserves comparison results. Editing the workload clears both the run and comparison.
@@ -98,7 +100,7 @@ With the example, FIFO produces 3 hits, 10 faults and 7 replacements. LRU produc
 
 ## Automated tests
 
-Run all scheduling, memory allocation, metrics, page input and replacement tests from the repository root.
+Run all simulator, input, metrics and independent regression tests from the repository root. See the [QA report](docs/QA-REPORT.md) for the verified workloads, browser checks and limitations.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -123,7 +125,7 @@ Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend inte
 
 The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. MongoDB with Mongoose, Recharts and custom CSS visualizations are planned for later phases. The project uses plain JavaScript, Git, GitHub, and the Node.js built-in test runner.
 
-- `frontend/src/` contains routes, pages, shared components, styles, CPU and memory algorithms, and their tests.
+- `frontend/src/` contains routes, pages, shared components, styles, simulator algorithms and their tests.
 - `backend/` contains the Express health server and `.env.example`.
 - `docs/` contains the [contributor guide](docs/CONTRIBUTOR-GUIDE.md).
 
@@ -156,4 +158,6 @@ For custom settings, copy `backend/.env.example` to `backend/.env`. If you chang
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js
+npm --prefix frontend audit
+npm --prefix backend audit
 ```

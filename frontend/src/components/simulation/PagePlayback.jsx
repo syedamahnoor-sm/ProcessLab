@@ -78,7 +78,7 @@ export default function PagePlayback({ result }) {
             </div>
           ))}
         </dl>
-        <StepExplanation step={step} explanation={explanation} details={policyDetails(state, result.snapshots[step - 1])} />
+        <StepExplanation step={step} playing={playing} explanation={explanation} details={policyDetails(state, result.snapshots[step - 1])} />
         <h3 className="font-semibold mt-4">Current step</h3>
         <p className="field-help mb-2">Ratios use only processed references.</p>
         <dl className="simulation-metrics page-current">

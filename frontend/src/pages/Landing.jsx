@@ -38,19 +38,19 @@ export default function Landing() {
         </section>
         <section id="modules" tabIndex={-1} className="public-section" aria-labelledby="module-heading">
           <h2 className="section-title" id="module-heading">Five simulation modules</h2>
-          <p className="card-copy">Run CPU Scheduling or explore the guides for the other planned simulators.</p>
+          <p className="card-copy">Run a simulator or preview a planned module.</p>
           <ul className="module-index">
-            {simulatorModules.map(({ path, title, description }) => (
+            {simulatorModules.map(({ path, title, description, available }) => (
               <li key={path}>
                 <Link className="text-link" to={path}>{title}</Link>
-                <p>{description}</p>
+                <p><strong>{available ? 'Available' : 'Planned'}</strong> &middot; {description}</p>
               </li>
             ))}
           </ul>
         </section>
         <section className="public-section learning-note" aria-labelledby="learning-heading">
           <h2 className="section-title" id="learning-heading">How ProcessLab supports learning</h2>
-          <p>Start with a concept and learn what decisions the operating system makes. Run the same workload with different CPU scheduling algorithms and inspect each execution timeline.</p>
+          <p>Step through a schedule, inspect memory placements or follow page requests. Compare algorithms on the same workload to see how their decisions differ.</p>
         </section>
       </main>
       <footer className="public-footer">

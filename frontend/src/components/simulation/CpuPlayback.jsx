@@ -70,7 +70,7 @@ export default function CpuPlayback({ result }) {
 
       <SimulationPanel title="Ready queue">
         <ReadyQueue algorithm={result.algorithm} snapshot={snapshot} finished={finished} />
-        <StepExplanation step={stepIndex + 1} explanation={snapshot.explanation} />
+        <StepExplanation step={stepIndex + 1} playing={playing} explanation={snapshot.explanation} />
       </SimulationPanel>
 
       <SimulationPanel title="Process status">

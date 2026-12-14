@@ -16,11 +16,16 @@ export default function PageFrameMatrix({ snapshots, step, onSelect }) {
   const columns = snapshots.slice(1)
 
   useEffect(() => {
-    for (const area of [timeline.current, matrix.current]) {
-      const current = area.querySelector('[aria-current="step"]')
-      if (current) showColumn(area, current)
-      else area.scrollLeft = 0
+    function revealStep() {
+      for (const area of [timeline.current, matrix.current]) {
+        const current = area.querySelector('[aria-current="step"]')
+        if (current) showColumn(area, current)
+        else area.scrollLeft = 0
+      }
     }
+    revealStep()
+    window.addEventListener('resize', revealStep)
+    return () => window.removeEventListener('resize', revealStep)
   }, [step])
 
   function navigate(event, index, area) {

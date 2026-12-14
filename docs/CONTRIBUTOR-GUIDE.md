@@ -18,7 +18,7 @@ Import the components you need from `frontend/src/components/` and `frontend/src
 | `AlgorithmSelector` | `options` as strings, `value`, `onChange`, optional `description` and `disabled`. |
 | `ResultsTable` | `caption`, `columns` with `key` and `label`, and `rows` with stable unique `id` values. The first column labels each row. Optionally supply `emptyMessage`. |
 | `MetricCard`, `EmptyState` | For a metric inside a `dl`, pass `label`, `value`, and optional `unit` and `explanation`. Use `message` for an empty state. |
-| `SimulationControls`, `StepExplanation` | Controls take a one-based `currentStep`, `totalSteps`, `playing`, `speed`, and available action callbacks. The explanation takes `step`, `explanation`, and optional `details`. |
+| `SimulationControls`, `StepExplanation` | Controls take `currentStep`, `totalSteps` (last step number), `playing`, `speed` and action callbacks. CPU starts at 1. Set `firstStep={0}` for an initial empty snapshot. Pass `playing` to the explanation alongside `step`, `explanation` and optional `details` to suppress automatic announcements. |
 
 ```jsx
 <SimulationPanel title="Example results">
@@ -33,6 +33,16 @@ Use the forest, sage, cream, white, and charcoal variables in `frontend/src/styl
 ## CPU Scheduling reference
 
 `CpuScheduling.jsx` validates and converts input, calls the scheduler, and clears stale outputs when their inputs change. `cpuScheduling.js` returns the timeline, completion data, and event snapshots. `CpuPlayback` uses one snapshot at a time for the chart, queue, and status. `cpuMetrics.js` reads the completed result and compares the same workload across existing scheduler functions. Individual playback and comparison keep independent state.
+
+## Memory and page regression checks
+
+Set `available: true` in `modules.js` when a simulator is ready to run. The landing page and dashboard share this status. CPU Scheduling, Memory Allocation and Page Replacement are available. Deadlock Avoidance and Disk Scheduling are guides.
+
+Memory Allocation uses ordered block and process rows. Page Replacement uses ordered page numbers and a frame count. See the [README](../README.md) for limits, model definitions and example results. Preserve null empty frames and page zero. Use the stored snapshot for the current view and the completed run for final metrics. A workload edit clears both the run and comparison. Switching the primary policy preserves a valid comparison on the same workload.
+
+Run `node --test frontend/src/algorithms/simulatorRegression.test.js` for the seeded independent checks and exhaustive Optimal search. To reproduce a generated case, use the seed from the assertion with `memoryWorkload` or `pageWorkload` in that test file. Keep the reference implementations separate from production selection code.
+
+During browser checks, try pausing, changing speeds, editing inputs and navigating away while playing. Check active columns after resizing a long matrix, including at 320 px. Check that keyboard focus and manual explanations remain accessible. See the [QA report](QA-REPORT.md) for tested limits.
 
 ## Validate and contribute
 

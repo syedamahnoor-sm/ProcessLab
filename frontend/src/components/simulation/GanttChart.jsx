@@ -8,14 +8,19 @@ export default function GanttChart({ timeline, processes, time, totalTime }) {
   const colors = new Map(processes.map(({ id }, index) => [id, processColors[index % processColors.length]]))
   colors.set('IDLE', '#535d56')
   const active = timeline.find(({ endTime }) => endTime > time)
-  const chartWidth = Math.min(24_000, Math.max(560, timeline.length * 76))
+  const chartWidth = Math.max(560, timeline.length * 76)
 
   useEffect(() => {
-    const view = viewport.current
-    const marker = cursor.current.offsetLeft
-    if (marker < view.scrollLeft || marker > view.scrollLeft + view.clientWidth - 16) {
-      view.scrollLeft = marker - view.clientWidth / 2
+    function revealCursor() {
+      const view = viewport.current
+      const marker = cursor.current.offsetLeft
+      if (marker < view.scrollLeft || marker > view.scrollLeft + view.clientWidth - 16) {
+        view.scrollLeft = marker - view.clientWidth / 2
+      }
     }
+    revealCursor()
+    window.addEventListener('resize', revealCursor)
+    return () => window.removeEventListener('resize', revealCursor)
   }, [time])
 
   return (
@@ -31,13 +36,20 @@ export default function GanttChart({ timeline, processes, time, totalTime }) {
               const duration = endTime - startTime
               const executed = Math.max(0, Math.min(time - startTime, duration))
               const label = `${processId}, time ${startTime} to ${endTime}`
+              const range = `${startTime}–${endTime}`
+              // Keep the full interval in the tooltip and accessible name on narrow slices.
+              const width = chartWidth * duration / totalTime
               return (
                 <li key={startTime} className="gantt-segment"
                   title={label} aria-label={label} data-idle={processId === 'IDLE'}
                   data-current={active?.startTime === startTime}
                   style={{ flexGrow: duration, '--process-color': colors.get(processId) }}>
                   <span className="gantt-fill" style={{ width: `${executed / duration * 100}%` }} />
-                  <span className="gantt-label">{processId}<small>{startTime}–{endTime}</small></span>
+                  {width >= 48 && (
+                    <span className="gantt-label">{processId}
+                      {width >= range.length * 9 && <small>{range}</small>}
+                    </span>
+                  )}
                 </li>
               )
             })}

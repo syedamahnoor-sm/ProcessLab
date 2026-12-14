@@ -1,4 +1,5 @@
 export const cpuScheduling = {
+  available: true,
   path: '/simulators/cpu-scheduling',
   title: 'CPU Scheduling',
   description: 'Explore how the operating system chooses which ready process runs next and how that choice affects waiting and turnaround time.',
@@ -12,6 +13,7 @@ export const cpuScheduling = {
 }
 
 export const memoryAllocation = {
+  available: true,
   path: '/simulators/memory-allocation',
   title: 'Memory Allocation',
   description: 'See how an operating system selects free memory blocks for processes and how placement choices affect fragmentation.',
@@ -23,6 +25,7 @@ export const memoryAllocation = {
 }
 
 export const pageReplacement = {
+  available: true,
   path: '/simulators/page-replacement',
   title: 'Page Replacement',
   description: 'Study how an operating system selects a page to evict when a page fault occurs and all frames are in use.',

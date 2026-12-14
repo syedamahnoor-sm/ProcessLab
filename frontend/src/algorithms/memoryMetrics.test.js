@@ -107,6 +107,9 @@ test('comparison uses full precision even when displayed percentages match', () 
 })
 
 test('invalid comparison selections and invalid workloads are rejected', () => {
+  const incomplete = ['First Fit']
+  incomplete.length = 2
+  assert.throws(() => compareMemory(incomplete, blocks, processes), /Unsupported allocation algorithm/)
   for (const selection of [null, [], ['First Fit'], ['First Fit', 'First Fit'], ['Best Fit', 'Unknown']]) {
     assert.throws(() => compareMemory(selection, blocks, processes))
   }
