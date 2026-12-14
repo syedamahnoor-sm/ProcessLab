@@ -561,3 +561,34 @@ tbody tr:last-child > * { border-bottom: 0; }
   .finish-grid, .safety-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 0.875rem; }
   .finish-grid li, .safety-counts .metric-card { padding: 0.45rem; overflow-wrap: anywhere; }
 }
+
+.disk-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.9rem; }
+.disk-legend span { display: flex; align-items: center; gap: 0.5rem; }
+.disk-legend span::before { content: ""; display: inline-block; }
+.disk-track {
+  position: relative;
+  margin: 2.5rem 0.5rem 3.25rem;
+  height: max(1.25rem, calc(var(--lanes) * 0.65rem));
+  border-top: 2px solid var(--forest);
+  background: var(--tint);
+}
+.disk-track > span { position: absolute; transform: translateX(-50%); }
+.disk-head, .disk-legend span:first-child::before {
+  width: 1.1rem;
+  height: 1rem;
+  background: var(--forest);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.disk-head { bottom: calc(100% + 4px); }
+.disk-marker, .disk-legend span:last-child::before {
+  width: 3px;
+  height: 0.9rem;
+  background: var(--sage);
+}
+.disk-marker { height: calc(100% / var(--lanes) - 2px); }
+.disk-tick { top: 100%; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.disk-tick::before { content: ""; display: block; width: 1px; height: 0.5rem; background: var(--forest); margin: 0 auto 0.3rem; }
+.disk-tick:last-child { transform: translateX(-100%); }
+.disk-tick:last-child::before { margin-right: 0; }
+.disk-queue { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.disk-queue li { display: flex; justify-content: space-between; gap: 0.5rem; background: var(--tint); padding: 0.5rem 0.75rem; border-radius: var(--radius); }

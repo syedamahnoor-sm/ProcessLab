@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling remains planned.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling supports configuration and a static track preview. Execution and interactive visualization are pending.
 
 ## Frontend routes
 
@@ -139,7 +139,35 @@ Compare each Need with Work before the evaluation. A shortage is the number of e
 
 Current counts cover only evaluations reached so far. Completion progress is the percentage of configured processes that have hypothetically finished. The final summary counts all evaluations, successful completions, deferrals and passes. The termination snapshot adds no evaluation.
 
+## Disk Scheduling
+
+Configure a single mechanical disk head on a fixed range of cylinders. All requests are present at the start. No new requests arrive. Reducing head travel can reduce mechanical seeking overhead. Distance is measured in cylinders. The model excludes timing in milliseconds, rotational latency, transfer time and SSD performance.
+
+- **Maximum cylinder** accepts a whole number from 1 to 1,000,000. The range includes zero and both endpoints, so maximum 199 gives 200 cylinders. The initial head and each request must fall within that range.
+- **Disk request queue** accepts 1 to 100 whole numbers separated by commas, whitespace or both, including newlines. Missing comma values, signs, decimals and exponential notation are invalid. Each position receives its own ID starting at R1, including duplicates and requests at the head.
+- **Initial direction** defaults to right (higher numbers). SCAN, C-SCAN and LOOK also allow left (lower numbers). FCFS and SSTF ignore the setting and preserve it when switching algorithms.
+- **Check inputs** validates without scheduling. The static preview locates the initial head and pending cylinders proportionally. Identical locations share a marker. For tightly spaced marks, read individual values in the ordered queue.
+- **Load example** keeps the selected algorithm and restores rightward travel, head 53, maximum 199 and queue `98, 183, 37, 122, 14, 124, 65, 67`. The eight distinct requests range from 14 to 183, with two below the head, none at it and six above. **Reset inputs** restores FCFS, an empty queue, head zero, maximum 199 and rightward travel.
+
+### Planned Phase 19 conventions
+
+Execution is disabled in Phase 18. Interactive visualization, playback and comparison are planned for Phase 20.
+
+Service every request exactly once. A request at the current head costs zero movement. Stop immediately after the last request. Total movement sums absolute changes between consecutive head positions. Divide by request count for average movement.
+
+| Policy | Planned servicing rule |
+| --- | --- |
+| FCFS (First Come, First Served) | Keep input order, even for requests initially at the head. |
+| SSTF (Shortest Seek Time First) | Select the nearest pending request by absolute distance. Break ties by original queue position. |
+| SCAN (Elevator) | Serve along the sweep. If reversal is necessary, reach the physical boundary first and count that movement. |
+| C-SCAN (Circular SCAN) | When wrapping is necessary, reach the physical boundary and travel to the opposite boundary. Count the full wrap, skip intermediate requests during it and resume in the original direction. |
+| LOOK | Turn at the furthest pending request in the chosen direction. Reverse immediately if there are none in that direction. |
+
+SCAN, C-SCAN and LOOK first serve requests at the initial head. Within each cylinder these policies preserve the original relative order.
+
 ## Automated tests
+
+Run `node --test frontend/src/algorithms/diskInputs.test.js` from the repository root to check disk configuration and preview calculations.
 
 Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js frontend/src/algorithms/deadlockMetrics.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
 
@@ -155,7 +183,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
-| Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
+| Disk Scheduling Simulator | Configuration and static preview available. Execution planned | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
