@@ -463,3 +463,53 @@ tbody tr:last-child > * { border-bottom: 0; }
   .memory-bar span:not(.memory-free) { animation: memory-placement 200ms ease-out; }
 }
 @keyframes memory-placement { from { opacity: 0.35; } to { opacity: 1; } }
+
+.page-timeline { display: flex; overflow-x: auto; gap: 0.35rem; padding-block: 0.5rem; }
+.page-timeline button, .page-matrix button {
+  display: grid;
+  justify-items: center;
+  cursor: pointer;
+  background: var(--tint);
+  color: var(--forest);
+  border-radius: 0.35rem;
+  padding: 0.25rem;
+  min-width: 4rem;
+  font-weight: 500;
+}
+.page-timeline small, .page-matrix small { font-size: 0.75rem; }
+.page-timeline button:hover, .page-matrix button:hover { box-shadow: inset 0 0 0 2px var(--sage); }
+.page-timeline button:focus-visible, .page-matrix button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px white;
+}
+.page-matrix { position: relative; }
+.page-matrix table { font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
+.page-matrix th, .page-matrix td { padding: 0.4rem 0.15rem; text-align: center; font-size: 0.875rem; }
+.page-matrix button { width: 100%; min-width: 3.65rem; }
+.page-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--cream);
+  white-space: nowrap;
+  padding-inline: 0.45rem;
+  text-align: left;
+}
+.page-matrix [data-current="true"] { background: var(--tint); box-shadow: inset 2px 0 var(--forest), inset -2px 0 var(--forest); }
+.page-matrix [data-affected="true"] { background: #c7dbca; font-weight: 750; }
+.page-timeline [aria-current], .page-matrix [aria-current],
+.page-matrix [data-current="true"][data-affected="true"] { background: var(--forest); color: white; }
+.page-frames, .page-current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.6rem;
+}
+.page-frames div { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.75rem; }
+.page-frames dt { font-weight: 650; color: var(--forest); }
+.page-frames dd:first-of-type { font-size: 1.15rem; }
+.page-frames [data-active="true"] { background: var(--tint); border-color: var(--forest); }
+.page-track { background: #955129; height: 1rem; display: flex; border-radius: 0.25rem; overflow: hidden; margin-block: 0.4rem; }
+.page-track span { background: var(--forest); }
+@media (prefers-reduced-motion: no-preference) {
+  .page-frames div, .page-timeline button, .page-matrix td { transition: background-color 150ms, color 150ms; }
+}

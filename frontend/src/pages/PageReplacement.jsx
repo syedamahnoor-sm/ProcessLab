@@ -6,7 +6,9 @@ import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
-import SimulationControls from '../components/simulation/SimulationControls.jsx'
+import PagePlayback from '../components/simulation/PagePlayback.jsx'
+import PagePerformance from '../components/simulation/PagePerformance.jsx'
+import PageComparison from '../components/simulation/PageComparison.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
 import { parsePageInputs } from '../algorithms/pageInputs.js'
 import { simulatePages } from '../algorithms/pageReplacement.js'
@@ -43,14 +45,7 @@ function PageResults({ result }) {
 
   return (
     <>
-      <SimulationPanel title={result.algorithm + ' results'}>
-        <dl className="simulation-metrics">
-          <MetricCard label="Total references" value={result.references.length} />
-          <MetricCard label="Page hits" value={result.hits} />
-          <MetricCard label="Page faults" value={result.faults} />
-          <MetricCard label="Replacements" value={result.replacements} />
-        </dl>
-      </SimulationPanel>
+      <PagePerformance result={result} />
       <SimulationPanel title="Final memory frames">
         <dl className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]">
           {result.finalFrames.map((page, index) => (
@@ -73,12 +68,15 @@ export default function PageReplacement() {
   const [config, setConfig] = useState(initial)
   const [checked, setChecked] = useState(false)
   const [result, setResult] = useState(null)
+  const [runNumber, setRunNumber] = useState(0)
+  const [workloadVersion, setWorkloadVersion] = useState(0)
   const { algorithm, text, frames } = config
   const { references, frameCount, errors } = parsePageInputs(algorithm, text, frames)
   const invalid = Object.values(errors).some(Boolean)
 
   function update(changes, clearErrors = false) {
     setResult(null)
+    if ('text' in changes || 'frames' in changes) setWorkloadVersion(version => version + 1)
     setConfig({ ...config, ...changes })
     if (clearErrors) setChecked(false)
   }
@@ -86,7 +84,9 @@ export default function PageReplacement() {
   function run(event) {
     event.preventDefault()
     setChecked(true)
-    if (!invalid) setResult(simulatePages(algorithm, references, frameCount))
+    if (invalid) return
+    setResult(simulatePages(algorithm, references, frameCount))
+    setRunNumber(number => number + 1)
   }
 
   return (
@@ -99,6 +99,7 @@ export default function PageReplacement() {
           On a fault, the operating system loads the page into an empty frame or replaces a resident page if all frames are full.
         </PageHeader>
       </div>
+      <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={run}>
         <SimulationPanel title="Configuration" description="Each run starts with empty frames and follows your reference order.">
           <div className="grid gap-4">
@@ -137,14 +138,20 @@ export default function PageReplacement() {
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
-        {result ? <PageResults result={result} /> : (
+        {result ? (
+          <>
+            <PagePlayback key={runNumber} result={result} />
+            <PageResults result={result} />
+          </>
+        ) : (
           <SimulationPanel title="Simulation results">
             <EmptyState message="Run a simulation to see hits, faults, replacements, final frames and each reference decision." />
           </SimulationPanel>
         )}
-        <SimulationPanel title="Reference playback" description="Interactive frame visualization and playback are planned for Phase 13.">
-          <SimulationControls disabled />
-        </SimulationPanel>
+        <div id="algorithm-comparison" className="min-w-0" tabIndex={-1}>
+          <PageComparison key={workloadVersion} references={references} frameCount={frameCount}
+            invalid={invalid} onCheck={() => setChecked(true)} />
+        </div>
       </div>
     </div>
   )

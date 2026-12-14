@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling and Memory Allocation are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement supports configuration and execution with per-reference results. Express provides the workspace health endpoint. Deadlock Avoidance and Disk Scheduling remain page foundations.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance and Disk Scheduling remain page foundations.
 
 ## Frontend routes
 
@@ -82,7 +82,19 @@ Every run starts with empty frames, represented by `null` internally and **Empty
 - **LRU** evicts the page whose last access was earliest. Hits update recency using the reference index.
 - **Optimal** evicts a page with no future use, choosing the earliest frame if several qualify. Otherwise it evicts the page needed farthest in the future. Future knowledge makes Optimal a theoretical benchmark.
 
-**Run simulation** shows the frame contents after every reference, the affected frame, outcome, evicted page and decision explanation. The summary reports final frames and totals. The example produces 3 hits, 10 faults and 7 replacements for FIFO, 4 hits, 9 faults and 6 replacements for LRU, and 6 hits, 7 faults and 4 replacements for Optimal. Interactive visualization, playback, full performance metrics and algorithm comparison are planned for Phase 13.
+### Explore page references
+
+**Run simulation** starts playback at step zero with empty frames. Use **Previous step**, **Next step**, or play at 0.5x, 1x or 2x. Selecting a timeline entry or matrix column header pauses playback and jumps to that reference. Repeated pages have separate positions. **Reset playback** keeps the calculated results and returns to step zero. Replay starts again after the last reference.
+
+The matrix shows frame contents immediately after each processed reference, with a hit or fault row and the accessed frame emphasized. Dashes conceal pending columns. Scroll sideways for long sequences. Current frames stay in frame order. Each step explains the affected frame, any eviction and the relevant load order, last accesses or future uses. The final tables retain every decision and the completed frame contents throughout playback.
+
+### Interpret page metrics and compare algorithms
+
+Processed references equal hits plus faults. Pending references are the remaining requests. Empty-frame loads equal faults minus replacements. Hit and fault ratios divide the respective counts by processed references and multiply by 100. They are unavailable at step zero. Final ratios use all references and remain fixed during playback.
+
+**Compare algorithms** runs two or three policies on identical ordered references with the same frame count. The table and bars show hit and fault distributions and actual replacements. Ties use unrounded values. For the same input, each additional hit removes one fault. Optimal provides a minimum fault benchmark with knowledge of future requests. FIFO and LRU performance depends on the workload and frame count. Switching the primary algorithm preserves the comparison. Changing the workload clears both results.
+
+With the example, FIFO produces 3 hits, 10 faults and 7 replacements. LRU produces 4 hits, 9 faults and 6 replacements. Optimal produces 6 hits, 7 faults and 4 replacements. All three load three empty frames.
 
 ## Automated tests
 
@@ -98,7 +110,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | --- | --- | --- |
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
-| Page Replacement Simulator | Configuration and execution complete for FIFO, LRU and Optimal | Syeda Addus Nizami |
+| Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Planned. Banker's Algorithm | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
