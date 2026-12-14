@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
+import { analyzeSafety } from '../algorithms/bankersAlgorithm.js'
+import SafetyResults from '../components/simulation/SafetyResults.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
@@ -78,21 +80,27 @@ function ResourceMatrix({ name, description, rows, resources, errors, onEdit }) 
 
 export default function DeadlockAvoidance() {
   const [config, setConfig] = useState(initial)
+  const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
   const { processCount, resourceCount, allocation, maximum, available } = config
   const resources = resourceNames.slice(0, resourceCount)
   const validation = validateDeadlockInputs(config)
   const errors = checked ? validation.errors : {}
 
-  function replace(next) {
+  function update(next) {
+    setResult(null)
     setConfig(next)
+  }
+
+  function replace(next) {
+    update(next)
     setChecked(false)
   }
 
   function edit(matrix, i, j, value) {
     const rows = config[matrix].map((row, index) =>
       index === i ? row.map((cell, column) => column === j ? value : cell) : row)
-    setConfig({ ...config, [matrix]: rows })
+    update({ ...config, [matrix]: rows })
   }
 
   const inventory = validation.inventory.map(row => ({
@@ -114,13 +122,15 @@ export default function DeadlockAvoidance() {
       <form className="simulation-stack" noValidate onSubmit={event => {
         event.preventDefault()
         setChecked(true)
+        setResult(validation.valid ? analyzeSafety(config) : null)
       }}>
         <SimulationPanel title="Banker's Algorithm">
           <p className="card-copy">A state is safe if there is a safe sequence, an order in which each process can
             meet its remaining demand, finish and release its resources for the next processes.
             An unsafe state means completion cannot be guaranteed. A deadlock may not have occurred.</p>
           <p className="card-copy">The model assumes a fixed number of processes and resource types with known maximum demands.
-            Each type has interchangeable, reusable whole units. Banker's Algorithm looks for a safe sequence.</p>
+            Each type has interchangeable, reusable whole units. This safety check looks for a safe sequence.
+            It neither grants resource requests nor detects existing deadlocks.</p>
         </SimulationPanel>
         <SimulationPanel title="Configuration"
           description="Enter whole quantities from 0 to 1,000,000 units. Reducing a count discards the removed entries. New entries start at zero.">
@@ -149,19 +159,19 @@ export default function DeadlockAvoidance() {
           <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]">
             {resources.map((id, j) => (
               <FormField key={id} label={'Available ' + id} error={errors['available-' + j]}>
-                <input required inputMode="numeric" value={available[j]} onChange={event => setConfig({
+                <input required inputMode="numeric" value={available[j]} onChange={event => update({
                   ...config, available: available.map((value, index) => index === j ? event.target.value : value),
                 })} />
               </FormField>
             ))}
           </div>
           <div className="simulation-actions mt-4">
-            <Button type="submit">Check inputs</Button>
-            <Button className="button-secondary" disabled>Run safety analysis</Button>
+            <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
+            <Button type="submit">Run safety analysis</Button>
           </div>
-          <p className="field-help mt-2">This workspace checks inputs only. Safety analysis is planned for Phase 16.</p>
           <p className="validation-status" role="status" data-invalid={checked && !validation.valid}>
-            {checked && (validation.valid ? 'Configuration is valid and ready for safety analysis.'
+            {result ? (result.safe ? 'Safe system state.' : 'Unsafe system state.') + ' See results below the inventory.'
+              : checked && (validation.valid ? 'Configuration is valid and ready for safety analysis.'
               : 'Review the highlighted entries in Allocation, Maximum or Available.')}
           </p>
         </SimulationPanel>
@@ -176,11 +186,13 @@ export default function DeadlockAvoidance() {
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
-        <SimulationPanel title="Safety analysis results">
-          <EmptyState message="Safety analysis and a safe sequence, if one exists, will be available in Phase 16." />
-        </SimulationPanel>
+        {result ? <SafetyResults result={result} /> : (
+          <SimulationPanel title="Safety analysis results">
+            <EmptyState message="Run safety analysis to inspect the completion order, evaluations and final resources." />
+          </SimulationPanel>
+        )}
         <SimulationPanel title="Simulation playback"
-          description="Playback is disabled until safety analysis can show each process evaluation, Work and Finish updates, and resource releases.">
+          description="Phase 17 will add interactive playback of evaluations and safe sequences, with animated Work and Finish updates and resource releases.">
           <SimulationControls disabled />
         </SimulationPanel>
       </div>

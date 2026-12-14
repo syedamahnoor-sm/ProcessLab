@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance supports configuration and validation only. Disk Scheduling remains a page foundation.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance supports configuration and Banker's safety analysis. Interactive playback remains planned. Disk Scheduling remains a page foundation.
 
 ## Frontend routes
 
@@ -98,7 +98,7 @@ Processed references equal hits plus faults. Pending references are the remainin
 
 With the example, FIFO produces 3 hits, 10 faults and 7 replacements. LRU produces 4 hits, 9 faults and 6 replacements. Optimal produces 6 hits, 7 faults and 4 replacements. All three load three empty frames.
 
-## Deadlock Avoidance configuration
+## Deadlock Avoidance
 
 Banker's Algorithm asks whether some order lets every process meet its remaining needs, finish and release its resources. Such an order is a safe sequence. An unsafe state offers no guarantee of completion under the declared claims. It does not imply an existing deadlock. The model assumes known maximum demands and interchangeable, reusable integer units within each resource type.
 
@@ -119,11 +119,19 @@ Select 1 to 10 processes (P0 through P9) and 1 to 6 resource types (A through F)
 | P3 | 2, 1, 1 | 2, 2, 2 | 0, 1, 1 |
 | P4 | 0, 0, 2 | 4, 3, 3 | 4, 3, 1 |
 
-Safety analysis is planned for Phase 16. Safe sequences, interactive visualization and playback are unavailable in this configuration workspace.
+### Run safety analysis
+
+**Run safety analysis** validates the inputs and runs the safety portion of Banker's Algorithm locally. Work starts as a copy of Available. Finish starts false for each process and records hypothetical completion. Each pass visits unfinished processes in ascending order. If every Need entry fits within Work, the process can borrow its remaining demand, finish and return everything it holds. The net increase in Work is its original Allocation. Scanning continues with the next process. A deferred process can qualify in a later pass.
+
+The example finishes P1, P3 and P4 on pass one, then P0 and P2 on pass two. All Finish flags are true and final Work is `[10, 5, 7]`. Other safe orders may exist. For each type, Work plus allocations held by unfinished processes always equals capacity.
+
+A pass without progress leaves an unsafe state. For example, try Allocation `[[1, 0], [0, 1]]`, Maximum `[[1, 1], [1, 1]]` and Available `[0, 0]`. P0 needs one B and P1 needs one A. Neither can finish. Adding P2 with zero allocation and zero claims gives a partial completion order of P2 alone. This check neither grants requests nor detects deadlock.
+
+The tables show each evaluation, final process status and resource accounting. Editing inputs clears the analysis. Snapshots start at step zero, record each actual evaluation (including deferrals) and end with a separate safety decision. Interactive visualization and playback remain planned for Phase 17.
 
 ## Automated tests
 
-Run all simulator, input, metrics and independent regression tests from the repository root. To check only the Deadlock Avoidance configuration, run `node --test frontend/src/algorithms/deadlockInputs.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
+Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -136,7 +144,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
-| Deadlock Avoidance Simulator | Configuration, Need and inventory available. Banker's safety analysis planned | Iraj Dilawar |
+| Deadlock Avoidance Simulator | Configuration and Banker's safety analysis available. Interactive playback planned | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
