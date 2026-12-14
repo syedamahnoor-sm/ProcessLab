@@ -36,7 +36,9 @@ Use the forest, sage, cream, white, and charcoal variables in `frontend/src/styl
 
 ## Memory and page regression checks
 
-Set `available: true` in `modules.js` when a simulator is ready to run. The landing page and dashboard share this status. CPU Scheduling, Memory Allocation and Page Replacement are available. Deadlock Avoidance and Disk Scheduling are guides.
+Set `available: true` in `modules.js` when a simulator is ready to run. The landing page and dashboard share this status. CPU Scheduling, Memory Allocation and Page Replacement are available. Deadlock Avoidance uses `configurationOnly: true` while safety analysis is pending. Disk Scheduling remains a guide.
+
+For Deadlock Avoidance, keep raw matrix entries in process-row and resource-column order. Use `resizeDeadlockInputs` for dimension changes. Derive Need and inventory through `validateDeadlockInputs`. A null calculation is unavailable, while zero is a valid quantity. Configuration validity does not determine safety.
 
 Memory Allocation uses ordered block and process rows. Page Replacement uses ordered page numbers and a frame count. See the [README](../README.md) for limits, model definitions and example results. Preserve null empty frames and page zero. Use the stored snapshot for the current view and the completed run for final metrics. A workload edit clears both the run and comparison. Switching the primary policy preserves a valid comparison on the same workload.
 

@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance and Disk Scheduling remain page foundations.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance supports configuration and validation only. Disk Scheduling remains a page foundation.
 
 ## Frontend routes
 
@@ -98,9 +98,32 @@ Processed references equal hits plus faults. Pending references are the remainin
 
 With the example, FIFO produces 3 hits, 10 faults and 7 replacements. LRU produces 4 hits, 9 faults and 6 replacements. Optimal produces 6 hits, 7 faults and 4 replacements. All three load three empty frames.
 
+## Deadlock Avoidance configuration
+
+Banker's Algorithm asks whether some order lets every process meet its remaining needs, finish and release its resources. Such an order is a safe sequence. An unsafe state offers no guarantee of completion under the declared claims. It does not imply an existing deadlock. The model assumes known maximum demands and interchangeable, reusable integer units within each resource type.
+
+Select 1 to 10 processes (P0 through P9) and 1 to 6 resource types (A through F). Resizing preserves overlapping entries, discards removed rows and columns, and initializes new entries to zero. **Reset inputs** restores three processes, three resource types and all zeros.
+
+- **Allocation** records units held by each process. **Maximum** records its total claim, including units already held. **Available** records free units once per type.
+- **Need** is read-only. Each cell equals `Maximum[i][j] - Allocation[i][j]`.
+- **Resource inventory** sums each Allocation column separately. Capacity for resource j equals that column sum plus `Available[j]`. Missing or invalid source values make dependent calculations unavailable.
+- **Check inputs** accepts whole quantities from 0 to 1,000,000 per entry. Each individual claim must be at least its allocation and no greater than the capacity of that type. Combined claims may exceed capacity. Zero free units are valid. Passing validation says nothing about safety.
+
+**Load example** replaces the configuration with five processes, resources A, B and C, and Available `[3, 3, 2]`. Allocated totals are `[7, 2, 5]` and capacities are `[10, 5, 7]`.
+
+| Process | Allocation (A, B, C) | Maximum (A, B, C) | Need (A, B, C) |
+| --- | --- | --- | --- |
+| P0 | 0, 1, 0 | 7, 5, 3 | 7, 4, 3 |
+| P1 | 2, 0, 0 | 3, 2, 2 | 1, 2, 2 |
+| P2 | 3, 0, 2 | 9, 0, 2 | 6, 0, 0 |
+| P3 | 2, 1, 1 | 2, 2, 2 | 0, 1, 1 |
+| P4 | 0, 0, 2 | 4, 3, 3 | 4, 3, 1 |
+
+Safety analysis is planned for Phase 16. Safe sequences, interactive visualization and playback are unavailable in this configuration workspace.
+
 ## Automated tests
 
-Run all simulator, input, metrics and independent regression tests from the repository root. See the [QA report](docs/QA-REPORT.md) for the verified workloads, browser checks and limitations.
+Run all simulator, input, metrics and independent regression tests from the repository root. To check only the Deadlock Avoidance configuration, run `node --test frontend/src/algorithms/deadlockInputs.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -113,7 +136,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
-| Deadlock Avoidance Simulator | Planned. Banker's Algorithm | Iraj Dilawar |
+| Deadlock Avoidance Simulator | Configuration, Need and inventory available. Banker's safety analysis planned | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |

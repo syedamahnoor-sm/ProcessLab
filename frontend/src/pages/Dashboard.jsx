@@ -8,15 +8,17 @@ export default function Dashboard() {
     <>
       <PageHeader title="Welcome to the workspace">
         Explore how operating systems schedule processes, manage memory, and coordinate shared resources.
-        Run CPU Scheduling, Memory Allocation or Page Replacement, or preview the remaining modules.
+        Run CPU Scheduling, Memory Allocation or Page Replacement. Configure Deadlock Avoidance or preview Disk Scheduling.
       </PageHeader>
       <section aria-labelledby="simulators-heading">
         <h2 className="section-title" id="simulators-heading">Simulators</h2>
         <div className="module-grid">
-          {simulatorModules.map(({ path, title, description, algorithms, available }) => (
+          {simulatorModules.map(({ path, title, description, algorithms, available, configurationOnly }) => (
             <Card title={title} key={path} className="workspace-card">
               <p className="card-copy">{description}</p>
-              <p className="algorithm-summary"><strong>{available ? 'Available algorithms' : 'Planned algorithms'}</strong> {algorithms.join(', ')}</p>
+              <p className="algorithm-summary">
+                <strong>{available ? 'Available algorithms' : configurationOnly ? 'Configuration only' : 'Planned algorithms'}</strong> {algorithms.join(', ')}
+              </p>
               <Link className="text-link" to={path}>Explore {title}</Link>
             </Card>
           ))}

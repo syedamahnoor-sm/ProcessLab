@@ -513,3 +513,15 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .page-frames div, .page-timeline button, .page-matrix td { transition: background-color 150ms, color 150ms; }
 }
+
+.resource-matrix { position: relative; scroll-padding-inline-start: 6rem; }
+.resource-matrix th, .resource-matrix td { text-align: center; }
+.resource-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--cream);
+  text-align: left;
+}
+.resource-matrix td { min-width: 8rem; vertical-align: top; }
+.resource-matrix .field-error { text-align: left; overflow-wrap: anywhere; }
