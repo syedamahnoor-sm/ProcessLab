@@ -2,12 +2,11 @@ import { useState } from 'react'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { analyzeSafety } from '../algorithms/bankersAlgorithm.js'
-import SafetyResults from '../components/simulation/SafetyResults.jsx'
+import SafetyPlayback from '../components/simulation/SafetyPlayback.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
-import SimulationControls from '../components/simulation/SimulationControls.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
 import { maxProcesses, resourceNames, resizeDeadlockInputs, validateDeadlockInputs } from '../algorithms/deadlockInputs.js'
 import { deadlockAvoidance } from '../modules.js'
@@ -80,6 +79,7 @@ function ResourceMatrix({ name, description, rows, resources, errors, onEdit }) 
 
 export default function DeadlockAvoidance() {
   const [config, setConfig] = useState(initial)
+  const [runNumber, setRunNumber] = useState(0)
   const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
   const { processCount, resourceCount, allocation, maximum, available } = config
@@ -122,6 +122,7 @@ export default function DeadlockAvoidance() {
       <form className="simulation-stack" noValidate onSubmit={event => {
         event.preventDefault()
         setChecked(true)
+        setRunNumber(number => number + 1)
         setResult(validation.valid ? analyzeSafety(config) : null)
       }}>
         <SimulationPanel title="Banker's Algorithm">
@@ -170,7 +171,7 @@ export default function DeadlockAvoidance() {
             <Button type="submit">Run safety analysis</Button>
           </div>
           <p className="validation-status" role="status" data-invalid={checked && !validation.valid}>
-            {result ? (result.safe ? 'Safe system state.' : 'Unsafe system state.') + ' See results below the inventory.'
+            {result ? 'Final result: ' + (result.safe ? 'Safe system state.' : 'Unsafe system state.') + ' See results below the inventory.'
               : checked && (validation.valid ? 'Configuration is valid and ready for safety analysis.'
               : 'Review the highlighted entries in Allocation, Maximum or Available.')}
           </p>
@@ -186,15 +187,11 @@ export default function DeadlockAvoidance() {
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
-        {result ? <SafetyResults result={result} /> : (
+        {result ? <SafetyPlayback key={runNumber} result={result} /> : (
           <SimulationPanel title="Safety analysis results">
             <EmptyState message="Run safety analysis to inspect the completion order, evaluations and final resources." />
           </SimulationPanel>
         )}
-        <SimulationPanel title="Simulation playback"
-          description="Phase 17 will add interactive playback of evaluations and safe sequences, with animated Work and Finish updates and resource releases.">
-          <SimulationControls disabled />
-        </SimulationPanel>
       </div>
     </div>
   )

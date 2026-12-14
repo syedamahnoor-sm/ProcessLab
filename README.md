@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance supports configuration and Banker's safety analysis. Interactive playback remains planned. Disk Scheduling remains a page foundation.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling remains planned.
 
 ## Frontend routes
 
@@ -127,11 +127,21 @@ The example finishes P1, P3 and P4 on pass one, then P0 and P2 on pass two. All 
 
 A pass without progress leaves an unsafe state. For example, try Allocation `[[1, 0], [0, 1]]`, Maximum `[[1, 1], [1, 1]]` and Available `[0, 0]`. P0 needs one B and P1 needs one A. Neither can finish. Adding P2 with zero allocation and zero claims gives a partial completion order of P2 alone. This check neither grants requests nor detects deadlock.
 
-The tables show each evaluation, final process status and resource accounting. Editing inputs clears the analysis. Snapshots start at step zero, record each actual evaluation (including deferrals) and end with a separate safety decision. Interactive visualization and playback remain planned for Phase 17.
+The tables show each evaluation, final process status and resource accounting. Editing inputs clears the analysis. Snapshots start at step zero, record each actual evaluation (including deferrals) and end with a separate safety decision. The final outcome and complete evaluation history remain available while you explore earlier steps.
+
+### Explore safety snapshots
+
+Play at 0.5x, 1x or 2x, pause, or move one step at a time. Use **Jump to snapshot** or select an evaluation in the history to pause and inspect that step. **Reset playback** keeps the analysis and returns to initialization. **Replay** starts again after termination.
+
+Process cards show the current process, Finish flags and pending, deferred or completed states. At unsafe termination the remaining processes are marked unfinished. The completion sequence grows only on success. The example produces seven evaluations in two passes and nine snapshots, including initialization and termination.
+
+Compare each Need with Work before the evaluation. A shortage is the number of extra units required. Each resource bar divides that type's capacity into previous Work, newly released units and units still held. A zero-capacity resource has an empty bar. Deferred evaluations leave Work and Finish unchanged.
+
+Current counts cover only evaluations reached so far. Completion progress is the percentage of configured processes that have hypothetically finished. The final summary counts all evaluations, successful completions, deferrals and passes. The termination snapshot adds no evaluation.
 
 ## Automated tests
 
-Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
+Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js frontend/src/algorithms/deadlockMetrics.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -144,7 +154,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
-| Deadlock Avoidance Simulator | Configuration and Banker's safety analysis available. Interactive playback planned | Iraj Dilawar |
+| Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |

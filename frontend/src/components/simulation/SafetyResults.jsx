@@ -1,9 +1,10 @@
+import { deadlockMetrics } from '../../algorithms/deadlockMetrics.js'
 import MetricCard from './MetricCard.jsx'
 import ResultsTable from './ResultsTable.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
 
 const evaluationColumns = [
-  { key: 'id', label: 'Evaluation' },
+  { key: 'link', label: 'Evaluation' },
   { key: 'pass', label: 'Pass' },
   { key: 'processId', label: 'Process' },
   { key: 'need', label: 'Need' },
@@ -42,10 +43,15 @@ function describeGap({ resource, required, available, shortfall }) {
   return resource + ' needs ' + required + ', Work has ' + available + ' (short by ' + shortfall + ').'
 }
 
-export default function SafetyResults({ result }) {
+export default function SafetyResults({ result, step, onSelect }) {
+  const metrics = deadlockMetrics(result)
   const { safe, completionSequence, processIds, unfinished } = result
   const evaluations = result.evaluations.map(row => ({
     ...row, id: row.evaluation,
+    link: <button type="button" className="text-link" aria-current={step === row.step ? 'step' : undefined}
+      onClick={() => onSelect(row.step)}>
+      {step === row.step ? 'Current ' : 'View '}{row.evaluation}
+    </button>,
     need: vector(row.need), workBefore: vector(row.workBefore), workAfter: vector(row.workAfter),
     status: row.eligible ? 'Eligible' : 'Deferred',
     released: row.released ? vector(row.released) : 'None',
@@ -63,11 +69,14 @@ export default function SafetyResults({ result }) {
 
   return (
     <>
-      <SimulationPanel title={safe ? 'Safe system state' : 'Unsafe system state'} description={result.explanation}>
+      <SimulationPanel title={safe ? 'Final result: Safe system state' : 'Final result: Unsafe system state'} description={result.explanation}>
         <dl className="simulation-metrics">
           <MetricCard label="Total processes" value={processIds.length} />
           <MetricCard label="Completed" value={completionSequence.length} />
           <MetricCard label="Unfinished" value={unfinished.length} />
+          <MetricCard label="Total evaluations" value={metrics.evaluations} />
+          <MetricCard label="Successful / deferred" value={metrics.successful + ' / ' + metrics.deferred} />
+          <MetricCard label="Total passes" value={metrics.pass} />
         </dl>
         <p className="step-status">{safe ? 'Complete safe sequence' : 'Partial completion sequence'}</p>
         <p className="my-2 text-lg font-semibold">{completionSequence.join(' \u2192 ') || 'No processes completed'}</p>
@@ -75,9 +84,9 @@ export default function SafetyResults({ result }) {
         <p className="card-copy">Final Work ({result.resourceIds.join(', ')}) {vector(result.finalWork)}</p>
         <p className="card-copy">Final Finish (process order) {vector(result.finalFinish)}</p>
       </SimulationPanel>
-      <SimulationPanel title="Process evaluations"
+      <SimulationPanel title="Complete evaluation history"
         description="Work starts as a temporary copy of Available. Every Need must fit within Work. A deferred process can qualify on a later pass. Borrowed Need is returned at completion, so Work grows by the original Allocation.">
-        <p className="field-help mb-2">Vectors follow resource order {result.resourceIds.join(', ')}. Scroll sideways for more columns.</p>
+        <p className="field-help mb-2">Select an evaluation to pause and inspect it. Vectors follow resource order {result.resourceIds.join(', ')}. Scroll sideways for more columns.</p>
         <div className="safety-trace">
           <ResultsTable caption="Safety evaluations in scan order" columns={evaluationColumns} rows={evaluations} />
         </div>

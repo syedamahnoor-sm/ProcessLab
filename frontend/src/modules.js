@@ -37,10 +37,10 @@ export const pageReplacement = {
 }
 
 export const deadlockAvoidance = {
-  safetyAnalysis: true,
+  available: true,
   path: '/simulators/deadlock-avoidance',
   title: 'Deadlock Avoidance',
-  description: 'Check for a safe sequence and inspect resource shortfalls. Interactive playback is planned.',
+  description: 'Step through process evaluations, resource releases and safe sequences.',
   algorithms: [
     'Banker\'s Algorithm'
   ]
