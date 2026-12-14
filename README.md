@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling and Memory Allocation are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Express provides the workspace health endpoint. The remaining simulator routes are page foundations.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling and Memory Allocation are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement supports configuration and execution with per-reference results. Express provides the workspace health endpoint. Deadlock Avoidance and Disk Scheduling remain page foundations.
 
 ## Frontend routes
 
@@ -72,9 +72,21 @@ Current figures track used and free memory, utilization and the counts of alloca
 
 Select any two or all three algorithms under **Compare algorithms**. They receive identical ordered inputs. The table and bars compare results independently of playback. Each objective lists all tied leaders using unrounded values. Higher utilization can leave less room for a future large request, so the appropriate strategy depends on the workload and goal. Changing the primary algorithm preserves comparison results. Editing the workload clears both the run and comparison.
 
+## Page Replacement
+
+Enter 1 to 100 page numbers from 0 to 9999 and choose 1 to 10 frames. Separate whole numbers with commas or whitespace, for example `7, 0, 1, 2, 0, 3` or `7 0 1 2 0 3`. Repeated references retain their original positions. Missing comma-separated values are invalid. **Load example** keeps the selected algorithm and loads 13 references to six distinct pages with three frames. **Reset inputs** restores FIFO, three frames and a blank sequence.
+
+Every run starts with empty frames, represented by `null` internally and **Empty** in the table. Page zero is valid. A resident page gives a hit. An absent page causes a fault even when space is available. The simulator fills the earliest empty frame first. Only a fault with all frames occupied counts as a replacement.
+
+- **FIFO** evicts the earliest loaded page. Hits leave the insertion order unchanged.
+- **LRU** evicts the page whose last access was earliest. Hits update recency using the reference index.
+- **Optimal** evicts a page with no future use, choosing the earliest frame if several qualify. Otherwise it evicts the page needed farthest in the future. Future knowledge makes Optimal a theoretical benchmark.
+
+**Run simulation** shows the frame contents after every reference, the affected frame, outcome, evicted page and decision explanation. The summary reports final frames and totals. The example produces 3 hits, 10 faults and 7 replacements for FIFO, 4 hits, 9 faults and 6 replacements for LRU, and 6 hits, 7 faults and 4 replacements for Optimal. Interactive visualization, playback, full performance metrics and algorithm comparison are planned for Phase 13.
+
 ## Automated tests
 
-Run all scheduling, metrics, memory input and allocation tests from the repository root.
+Run all scheduling, memory allocation, metrics, page input and replacement tests from the repository root.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -86,7 +98,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | --- | --- | --- |
 | CPU Scheduling Simulator | Complete initial contribution. FCFS, SJF, SRTF, Round Robin and Priority | Syeda Mahnoor |
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
-| Page Replacement Simulator | Planned. FIFO, LRU and Optimal | Syeda Addus Nizami |
+| Page Replacement Simulator | Configuration and execution complete for FIFO, LRU and Optimal | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Planned. Banker's Algorithm | Iraj Dilawar |
 | Disk Scheduling Simulator | Planned. FCFS, SSTF, SCAN, C-SCAN and LOOK | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
