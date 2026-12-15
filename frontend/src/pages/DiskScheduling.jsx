@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { diskExample, diskPreview, initialDiskInputs, usesDirection, validateDiskInputs } from '../algorithms/diskInputs.js'
+import { simulateDisk } from '../algorithms/diskScheduling.js'
+import DiskResults from '../components/simulation/DiskResults.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
@@ -29,7 +31,7 @@ function TrackPreview({ requests, summary }) {
     <figure>
       <figcaption className="disk-legend">
         <span>Initial head at {head}</span>
-        <span>Pending cylinders ({markers.length})</span>
+        <span>Initial pending cylinders ({markers.length})</span>
       </figcaption>
       <div className="disk-track" style={{ '--lanes': laneCount }}>
         <span className="disk-head" aria-hidden="true" style={{ left: headPosition + '%' }} />
@@ -54,17 +56,18 @@ function TrackPreview({ requests, summary }) {
 
 export default function DiskScheduling() {
   const [config, setConfig] = useState(initialDiskInputs)
+  const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
   const { algorithm, queue, maximum, head, direction } = config
   const directional = usesDirection(algorithm)
   const { errors, summary, requests, valid } = validateDiskInputs(config)
 
   function update(field, value) {
-    setConfig({ ...config, [field]: value })
-    setChecked(false)
+    replace({ ...config, [field]: value })
   }
 
   function replace(next) {
+    setResult(null)
     setConfig(next)
     setChecked(false)
   }
@@ -81,6 +84,7 @@ export default function DiskScheduling() {
       <form className="simulation-stack" noValidate onSubmit={event => {
         event.preventDefault()
         setChecked(true)
+        setResult(valid ? simulateDisk(config) : null)
       }}>
         <SimulationPanel title="Configuration"
           description="One head moves between cylinder zero and the maximum cylinder. All requests are present at the start. Seek distance counts cylinders moved. Timing in milliseconds, rotation, data transfer and SSD performance are outside this model.">
@@ -111,20 +115,19 @@ export default function DiskScheduling() {
             <div className="simulation-actions">
               <Button className="button-secondary" onClick={() => replace(diskExample(algorithm))}>Load example</Button>
               <Button className="button-secondary" onClick={() => replace(initialDiskInputs())}>Reset inputs</Button>
-              <Button type="submit">Check inputs</Button>
-              <Button disabled>Run simulation</Button>
+              <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
+              <Button type="submit">Run simulation</Button>
             </div>
-            <p className="field-help">Simulation execution will be available in Phase 19.</p>
           </div>
           <p className="validation-status" role="status" data-invalid={checked && !valid}>
-            {checked && (valid ? 'Configuration is valid and ready for simulation.' : errors.algorithm || 'Review the highlighted input errors.')}
+            {result ? algorithm + ' completed. Results follow the configuration summary.' : checked && (valid ? 'Configuration is valid and ready for simulation.' : errors.algorithm || 'Review the highlighted input errors.')}
           </p>
         </SimulationPanel>
       </form>
       <div className="simulation-stack mt-5">
         <SimulationPanel title="Static disk preview">
           <TrackPreview requests={requests} summary={summary} />
-          <h3 className="font-semibold mt-4 mb-2">Pending requests</h3>
+          <h3 className="font-semibold mt-4 mb-2">Original pending requests</h3>
           {requests ? (
             <ol className="disk-queue">
               {requests.map(request => <li key={request.id}><strong>{request.id}</strong> {request.cylinder}</li>)}
@@ -148,15 +151,17 @@ export default function DiskScheduling() {
             <MetricCard label="Above head" value={summary.above} />
           </dl>
         </SimulationPanel>
-        <SimulationPanel title="Servicing order">
-          <EmptyState message="Phase 19 will calculate the servicing order for the selected algorithm." />
-        </SimulationPanel>
+        {result ? <DiskResults result={result} /> : (
+          <SimulationPanel title="Servicing order">
+            <EmptyState message="Run simulation to see the servicing order, head path, movement events and final metrics." />
+          </SimulationPanel>
+        )}
         <SimulationPanel title="Head movement and playback"
-          description="Phase 20 will show the movement graph, current head and serviced and pending requests at each step.">
+          description="Phase 20 will add an animated head movement graph, playback speed controls, progressive request servicing and step metrics.">
           <SimulationControls disabled />
         </SimulationPanel>
-        <SimulationPanel title="Metrics and comparison">
-          <EmptyState message="Total and average head movement and algorithm comparison are planned for Phase 20." />
+        <SimulationPanel title="Algorithm comparison">
+          <EmptyState message="Algorithm comparison is planned for Phase 20." />
         </SimulationPanel>
       </div>
     </div>

@@ -47,10 +47,10 @@ export const deadlockAvoidance = {
 }
 
 export const diskScheduling = {
-  configurationOnly: true,
+  executionOnly: true,
   path: '/simulators/disk-scheduling',
   title: 'Disk Scheduling',
-  description: 'Configure disk requests and preview cylinder positions. Execution and interactive visualization are planned.',
+  description: 'Run five disk policies and inspect head travel. Interactive playback and comparison are planned.',
   algorithms: [
     'FCFS',
     'SSTF',

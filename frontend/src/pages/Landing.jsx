@@ -38,12 +38,12 @@ export default function Landing() {
         </section>
         <section id="modules" tabIndex={-1} className="public-section" aria-labelledby="module-heading">
           <h2 className="section-title" id="module-heading">Five simulation modules</h2>
-          <p className="card-copy">Explore four interactive simulators or configure disk scheduling.</p>
+          <p className="card-copy">Explore four interactive simulators or run disk scheduling algorithms.</p>
           <ul className="module-index">
-            {simulatorModules.map(({ path, title, description, available, configurationOnly }) => (
+            {simulatorModules.map(({ path, title, description, available, executionOnly }) => (
               <li key={path}>
                 <Link className="text-link" to={path}>{title}</Link>
-                <p><strong>{available ? 'Available' : configurationOnly ? 'Configuration only' : 'Planned'}</strong> &middot; {description}</p>
+                <p><strong>{available ? 'Available' : executionOnly ? 'Execution available' : 'Planned'}</strong> &middot; {description}</p>
               </li>
             ))}
           </ul>

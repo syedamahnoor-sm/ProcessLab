@@ -592,3 +592,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .disk-tick:last-child::before { margin-right: 0; }
 .disk-queue { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .disk-queue li { display: flex; justify-content: space-between; gap: 0.5rem; background: var(--tint); padding: 0.5rem 0.75rem; border-radius: var(--radius); }
+
+.disk-events td:last-child { min-width: 16rem; }
+.disk-path span { display: inline-block; }
+.disk-order li { flex-wrap: wrap; }

@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling supports configuration and a static track preview. Execution and interactive visualization are pending.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling runs five algorithms locally and displays servicing order, movement events and final metrics. All 17 proposed algorithms are implemented. Interactive disk visualization, playback and comparison remain pending.
 
 ## Frontend routes
 
@@ -149,13 +149,13 @@ Configure a single mechanical disk head on a fixed range of cylinders. All reque
 - **Check inputs** validates without scheduling. The static preview locates the initial head and pending cylinders proportionally. Identical locations share a marker. For tightly spaced marks, read individual values in the ordered queue.
 - **Load example** keeps the selected algorithm and restores rightward travel, head 53, maximum 199 and queue `98, 183, 37, 122, 14, 124, 65, 67`. The eight distinct requests range from 14 to 183, with two below the head, none at it and six above. **Reset inputs** restores FCFS, an empty queue, head zero, maximum 199 and rightward travel.
 
-### Planned Phase 19 conventions
+### Run a disk schedule
 
-Execution is disabled in Phase 18. Interactive visualization, playback and comparison are planned for Phase 20.
+**Run simulation** validates the configuration and calculates the servicing order, head path, event table and final metrics. Editing any input clears the previous result. The static preview always describes the starting queue. Interactive visualization, playback and comparison are planned for Phase 20.
 
 Service every request exactly once. A request at the current head costs zero movement. Stop immediately after the last request. Total movement sums absolute changes between consecutive head positions. Divide by request count for average movement.
 
-| Policy | Planned servicing rule |
+| Policy | Servicing rule |
 | --- | --- |
 | FCFS (First Come, First Served) | Keep input order, even for requests initially at the head. |
 | SSTF (Shortest Seek Time First) | Select the nearest pending request by absolute distance. Break ties by original queue position. |
@@ -163,11 +163,25 @@ Service every request exactly once. A request at the current head costs zero mov
 | C-SCAN (Circular SCAN) | When wrapping is necessary, reach the physical boundary and travel to the opposite boundary. Count the full wrap, skip intermediate requests during it and resume in the original direction. |
 | LOOK | Turn at the furthest pending request in the chosen direction. Reverse immediately if there are none in that direction. |
 
-SCAN, C-SCAN and LOOK first serve requests at the initial head. Within each cylinder these policies preserve the original relative order.
+SCAN, C-SCAN and LOOK first serve requests at the initial head. Within each cylinder these policies preserve the original relative order. SCAN and C-SCAN omit a separate boundary event when already at that end. A request at the wrap destination gets its own zero-distance service after the wrap.
+
+Each event records the operation, request ID if serviced, previous and destination cylinders, actual travel direction, sweep direction, reversal flag, individual and cumulative distances, completed and pending IDs and an explanation. Only service events count toward completed requests. Extra boundary travel counts only dedicated boundary events. Sweep reversals count changes of sweep direction in SCAN and LOOK. C-SCAN preserves its sweep direction across a wrap.
+
+Snapshot zero holds the initial head and all pending IDs. Each event adds a snapshot with the current head, path so far and request counts. The last service completes the trace.
+
+For the example queue starting at 53, the table gives total cylinders, average cylinders per request and final cylinder for each initial direction. FCFS and SSTF ignore direction.
+
+| Algorithm | Right total | Average | Final | Left total | Average | Final |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FCFS | 640 | 80 | 67 | 640 | 80 | 67 |
+| SSTF | 236 | 29.5 | 183 | 236 | 29.5 | 183 |
+| SCAN | 331 | 41.375 | 14 | 236 | 29.5 | 183 |
+| C-SCAN | 382 | 47.75 | 37 | 386 | 48.25 | 65 |
+| LOOK | 299 | 37.375 | 14 | 208 | 26 | 183 |
 
 ## Automated tests
 
-Run `node --test frontend/src/algorithms/diskInputs.test.js` from the repository root to check disk configuration and preview calculations.
+Run `node --test frontend/src/algorithms/diskInputs.test.js frontend/src/algorithms/diskScheduling.test.js` from the repository root to check disk inputs, preview calculations, reference traces and 1,000 seeded workloads across all five policies.
 
 Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js frontend/src/algorithms/deadlockMetrics.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
 
@@ -183,7 +197,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
-| Disk Scheduling Simulator | Configuration and static preview available. Execution planned | Iraj Dilawar |
+| Disk Scheduling Simulator | Five policies and calculated results available. Interactive playback and comparison pending | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
