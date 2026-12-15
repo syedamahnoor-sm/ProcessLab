@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { nextRowNumber } from '../saved/configuration.js'
+import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
@@ -70,10 +72,10 @@ function MemoryInputs({ blocks = false, rows, setRows, onAdd, validation, checke
   )
 }
 
-export default function MemoryAllocation() {
-  const [algorithm, setAlgorithm] = useState('First Fit')
-  const [blocks, updateBlocks] = useState(makeRows('B'))
-  const [processes, updateProcesses] = useState(makeRows('P'))
+export default function MemoryAllocation({ saved, restored }) {
+  const [algorithm, setAlgorithm] = useState(restored?.algorithm ?? 'First Fit')
+  const [blocks, updateBlocks] = useState(restored?.blocks ?? makeRows('B'))
+  const [processes, updateProcesses] = useState(restored?.processes ?? makeRows('P'))
   const [result, setResult] = useState(null)
   const [runNumber, setRunNumber] = useState(0)
   const [workloadVersion, setWorkloadVersion] = useState(0)
@@ -128,6 +130,7 @@ export default function MemoryAllocation() {
           In this variable-sized model, later processes can use the space left in a block.
           A fixed partition holds only one process at a time.
         </PageHeader>
+        <SaveSimulation module="memory-allocation" saved={saved} inputs={{ algorithm, blocks, processes }} />
       </div>
       <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={runSimulation}>
@@ -143,9 +146,15 @@ export default function MemoryAllocation() {
         </SimulationPanel>
         <div className="grid gap-5 lg:grid-cols-2">
           <MemoryInputs blocks rows={blocks} setRows={setBlocks} checked={checked} validation={capacity}
-            onAdd={() => setBlocks([...blocks, { id: 'B' + nextBlock.current++, size: '' }])} />
+            onAdd={() => {
+              nextBlock.current = nextRowNumber(blocks, 'B', nextBlock.current)
+              setBlocks([...blocks, { id: 'B' + nextBlock.current++, size: '' }])
+            }} />
           <MemoryInputs rows={processes} setRows={setProcesses} checked={checked} validation={requested}
-            onAdd={() => setProcesses([...processes, { id: 'P' + nextProcess.current++, size: '' }])} />
+            onAdd={() => {
+              nextProcess.current = nextRowNumber(processes, 'P', nextProcess.current)
+              setProcesses([...processes, { id: 'P' + nextProcess.current++, size: '' }])
+            }} />
         </div>
         <SimulationPanel title="Input summary">
           <dl className="simulation-metrics">

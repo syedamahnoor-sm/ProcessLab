@@ -1,5 +1,17 @@
 # ProcessLab QA
 
+## Phase 23 saved simulations and history
+
+Clean lockfile installs in an isolated Git archive passed 206 frontend tests and 26 backend tests under Node.js 24. Frontend lint, production build and backend syntax checks passed. Both npm audits reported zero vulnerabilities. Dependencies and installation policies were unchanged.
+
+All 17 algorithms reproduced equivalent results after configuration normalization, JSON serialization and restoration. Examples included CPU idle periods, priority zero and Round Robin quantum, failed memory allocation, repeated page zero, safe and unsafe matrices, duplicate disk requests at the head and both directions. Simulator execution remains in the browser.
+
+Real Express requests with verified JWTs and Mongoose validation exercised two-student isolation using a test-only persistence double. The checks covered owner assignment, non-owned reads and writes, duplicate titles, malformed IDs, cross-field updates, restricted origins, mass assignment, invalid queries, literal search, stable ordering and pagination. Missing credentials left the API live at 200, database readiness at 503 and private requests without a session at 401.
+
+Headless Edge exercised guest save prompts, dismissal, authentication and navigation regressions, and all 17 algorithm examples. A separate isolated server used the real HTTP and cookie flow with simulated user and simulation storage. All five modules supported save, reopen and execution. Checks covered title validation, duplicate submission prevention, update, save as new, recent records, stale search cancellation, filters, sorting, rename, delete confirmation and retry, pagination, unavailable services, session expiry and account isolation. Network and failure responses were injected in the browser for error cases. Screenshots from simulated workflows use a simulated- prefix.
+
+Route, form, library, dialog and dashboard checks covered 1920, 1440, 1024, 768, 390 and 320 px. Keyboard checks included Enter, Tab, Escape and focus restoration. No horizontal page overflow or unexpected console errors were observed in passing runs. No dedicated screen reader was used. Actual Atlas persistence, database index behavior, timestamps, query semantics and database-backed ownership remain unverified until Phase 27. The expanded disposable integration suite was left unexecuted.
+
 ## Phase 22 student authentication
 
 An isolated Git archive passed frontend and backend lockfile installation on Windows with Node.js 24. The 186 frontend tests and 21 backend tests passed, along with frontend lint, production build and backend syntax checks. Both npm audits reported zero vulnerabilities. npm warned that bcrypt's install script was outside its allowScripts list. Native bcrypt loaded and passed the hashing and comparison tests without any policy changes.

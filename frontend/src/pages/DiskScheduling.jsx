@@ -4,6 +4,7 @@ import { simulateDisk } from '../algorithms/diskScheduling.js'
 import DiskPlayback from '../components/simulation/DiskPlayback.jsx'
 import DiskTrack from '../components/simulation/DiskTrack.jsx'
 import DiskComparison from '../components/simulation/DiskComparison.jsx'
+import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
@@ -21,8 +22,8 @@ const descriptions = {
   LOOK: 'LOOK serves requests in the chosen direction and turns at the furthest pending request, avoiding unnecessary travel to the boundary.',
 }
 
-export default function DiskScheduling() {
-  const [config, setConfig] = useState(initialDiskInputs)
+export default function DiskScheduling({ saved, restored }) {
+  const [config, setConfig] = useState(restored ?? initialDiskInputs)
   const [runNumber, setRunNumber] = useState(0)
   const [workload, setWorkload] = useState(0)
   const [result, setResult] = useState(null)
@@ -50,6 +51,7 @@ export default function DiskScheduling() {
           A mechanical hard drive moves its head between numbered track positions called cylinders.
           Disk scheduling chooses the order for servicing pending requests. Less head movement can reduce mechanical seeking overhead.
         </PageHeader>
+        <SaveSimulation module="disk-scheduling" saved={saved} inputs={config} />
       </div>
       <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={event => {

@@ -4,7 +4,7 @@ import { useAuth } from './useAuth.js'
 
 export default function ProtectedRoute({ children }) {
   const { isLoading, isAuthenticated, authenticationStatus, refreshUser, busy } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   if (isLoading) return <p role="status">Checking your session...</p>
   if (authenticationStatus === 'unavailable') return (
     <section className="simulation-stack">
@@ -13,5 +13,5 @@ export default function ProtectedRoute({ children }) {
       <Link className="text-link" to="/dashboard">Return to workspace</Link>
     </section>
   )
-  return isAuthenticated ? children : <Navigate to="/login" replace state={{ from: pathname }} />
+  return isAuthenticated ? children : <Navigate to="/login" replace state={{ from: pathname + search }} />
 }

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { createBrowserRouter, RouterProvider, Route, Routes, useLocation } from 'react-router'
+import SavedWorkspace from './saved/SavedWorkspace.jsx'
+import Library from './saved/Library.jsx'
+import './saved/saved.css'
 import AppLayout from './components/AppLayout.jsx'
 import AuthProvider from './auth/AuthProvider.jsx'
 import AuthPage from './auth/AuthPage.jsx'
@@ -40,14 +43,14 @@ function AppRoutes() {
       <Route path="/register" element={<AuthPage key="register" register />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path={cpuScheduling.path} element={<CpuScheduling />} />
-        <Route path={memoryAllocation.path} element={<MemoryAllocation />} />
-        <Route path={pageReplacement.path} element={<PageReplacement />} />
-        <Route path={deadlockAvoidance.path} element={<DeadlockAvoidance />} />
-        <Route path={diskScheduling.path} element={<DiskScheduling />} />
+        <Route path={cpuScheduling.path} element={<SavedWorkspace page={CpuScheduling} />} />
+        <Route path={memoryAllocation.path} element={<SavedWorkspace page={MemoryAllocation} />} />
+        <Route path={pageReplacement.path} element={<SavedWorkspace page={PageReplacement} />} />
+        <Route path={deadlockAvoidance.path} element={<SavedWorkspace page={DeadlockAvoidance} />} />
+        <Route path={diskScheduling.path} element={<SavedWorkspace page={DiskScheduling} />} />
         {practiceModules.map((module) => (
           <Route path={module.path} key={module.path} element={module.path === '/saved-simulations'
-            ? <ProtectedRoute><ModulePage module={module} /></ProtectedRoute>
+            ? <ProtectedRoute><Library /></ProtectedRoute>
             : <ModulePage module={module} />} />
         ))}
       </Route>
@@ -56,6 +59,8 @@ function AppRoutes() {
   )
 }
 
+const router = createBrowserRouter([{ path: '*', element: <AuthProvider><AppRoutes /></AuthProvider> }])
+
 export default function App() {
-  return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>
+  return <RouterProvider router={router} />
 }

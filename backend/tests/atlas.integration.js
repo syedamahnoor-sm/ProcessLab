@@ -10,8 +10,61 @@ import User from '../src/models/User.js'
 import SavedSimulation from '../src/models/SavedSimulation.js'
 import Challenge from '../src/models/Challenge.js'
 import ChallengeAttempt from '../src/models/ChallengeAttempt.js'
+import { examples } from './fixtures.js'
 
 const uri = process.env.MONGODB_TEST_URI
+
+async function verifyLibrary(server, origin, owner, cookie) {
+  const base = 'http://127.0.0.1:' + server.address().port + '/api/'
+  async function call(session, method, path, data, status = 200) {
+    const res = await fetch(base + path, {
+      method, headers: { origin, cookie: session, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+    assert.equal(res.status, status)
+    return { json: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] }
+  }
+  const email = randomUUID() + '@example.invalid'
+  const second = await call('', 'POST', 'auth/register', {
+    name: 'Second Student', email, password: randomUUID(),
+  }, 201)
+  const other = second.json.user.id
+  const created = []
+  try {
+    for (const [userId, session] of [[owner, cookie], [other, second.cookie]]) {
+      for (const data of examples) {
+        const { json } = await call(session, 'POST', 'simulations', data, 201)
+        const { id } = json.simulation
+        created.push({ _id: id, userId })
+        const stored = await call(session, 'GET', 'simulations/' + id)
+        assert.deepEqual(stored.json.simulation.configuration, data.configuration)
+      }
+      const list = await call(session, 'GET', 'simulations?sort=az&limit=2&page=2')
+      assert.equal(list.json.pagination.total, 5)
+      assert.deepEqual(list.json.simulations.map(row => row.title), ['Memory', 'Pages'])
+    }
+    const path = 'simulations/' + created[0]._id
+    for (const method of ['GET', 'PATCH', 'DELETE']) {
+      await call(second.cookie, method, path, method === 'PATCH' ? { title: 'Other' } : undefined, 404)
+    }
+    const original = (await call(cookie, 'GET', path)).json.simulation
+    await call(cookie, 'PATCH', path, { title: 'Practice.*' })
+    const results = await call(cookie, 'GET', 'simulations?module=cpu-scheduling&search=.*')
+    assert.equal(results.json.pagination.total, 1)
+    const configuration = { ...original.configuration, quantum: 3 }
+    await call(cookie, 'PATCH', path, { configuration })
+    const updated = (await call(cookie, 'GET', path)).json.simulation
+    assert.equal(updated.title, 'Practice.*')
+    assert.equal(updated.createdAt, original.createdAt)
+    assert.ok(updated.updatedAt > original.updatedAt)
+    assert.deepEqual(updated.configuration, configuration)
+    await call(cookie, 'DELETE', path)
+    await call(cookie, 'GET', path, undefined, 404)
+  } finally {
+    for (const match of created) await SavedSimulation.deleteOne(match)
+    await User.deleteOne({ _id: other, email })
+  }
+}
 
 // Runs only after the dedicated database and its indexes have been checked.
 async function verifyAuthentication() {
@@ -39,6 +92,7 @@ async function verifyAuthentication() {
     assert.ok(await matchesPassword(password, user.passwordHash))
     assert.equal((await call('register', data)).status, 409)
     const first = created.headers.get('set-cookie').split(';')[0]
+    await verifyLibrary(server, origin, id, first)
     assert.equal((await call('me', undefined, first)).status, 200)
     assert.equal((await call('login', { email, password: randomUUID() })).status, 401)
     const login = await call('login', { email, password })

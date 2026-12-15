@@ -26,6 +26,8 @@ References do not enforce foreign keys or cascades. Future controllers must chec
 
 ## Shared simulation inputs
 
+The [saved library](SAVED-SIMULATIONS.md) uses the existing owner and update-time index. It derives personal history from explicit saves without a separate collection. Version 1 validation applies to the complete merged record on every edit. Owner and module cannot be reassigned.
+
 Both simulations and challenges contain title (1-120 characters), module (route slug), algorithm (exact frontend label) and configuration (bounded object). Store normalized numbers, preserving queue order and repeated values. Reject unknown properties, numeric strings and non-finite values. Each configuration below fits well inside the 100 KB request limit. Do not persist computed results, playback history or UI state.
 
 | Module | Algorithm | Configuration |
@@ -36,7 +38,7 @@ Both simulations and challenges contain title (1-120 characters), module (route 
 | deadlock-avoidance | Banker's Algorithm | processCount 1-10, resourceCount 1-6, allocation and maximum matrices of exactly these dimensions and available vector of resourceCount units. Each claim must cover its allocation and fit the column total held plus available. Valid unsafe inputs are allowed. |
 | disk-scheduling | FCFS, SSTF, SCAN, C-SCAN, LOOK | queue array of 1-100 cylinders, head and maximum. Queue entries and head range from zero to maximum inclusive. Maximum is positive. Direction field `direction` takes left or right and is optional only for FCFS and SSTF. |
 
-All simulator quantities are integers from 0 through 1,000,000 unless further restricted. Burst time and quantum are positive. CPU and memory lists each have 1-50 rows, with unique trimmed string IDs of 1-32 characters per list. CPU reserves IDLE. Keep the independent server checks aligned with the browser validators. The model tests compare all labels to the frontend registry. Validate full documents on write and replace entire configuration objects when editing.
+All simulator quantities are integers from 0 through 1,000,000 unless further restricted. Burst time and quantum are positive. CPU and memory lists each have 1-50 rows, with unique trimmed string IDs of 1-32 characters per list. CPU reserves IDLE. The API and browser import the same normalized contract from `shared/simulationValidation.mjs`. The model tests compare all labels to the frontend registry. Validate full documents on write and replace entire configuration objects when editing.
 
 ## Answers
 
@@ -49,4 +51,4 @@ A challenge stores the raw expected value alongside answerType. Each attempt sto
 | safety | string safe or unsafe |
 | sequence | ordered array of 1-100 such identifiers or integers from 0 to 1,000,000 |
 
-The schemas validate representation only. Authentication, saving through the API, question delivery, grading and progress features remain future work.
+The schemas validate representation only. Authentication and saved simulations use the private API. Question delivery, grading and student progress remain future work.

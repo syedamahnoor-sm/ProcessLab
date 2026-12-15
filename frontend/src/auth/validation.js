@@ -1,4 +1,11 @@
+import { simulatorModules } from '../modules.js'
+
 export function destination(path) {
+  if (typeof path !== 'string') return '/dashboard'
+  for (const item of simulatorModules) {
+    const prefix = item.path + '?saved='
+    if (path === item.path || (path.startsWith(prefix) && /^[a-f0-9]{24}$/i.test(path.slice(prefix.length)))) return path
+  }
   return path === '/saved-simulations' ? path : '/dashboard'
 }
 

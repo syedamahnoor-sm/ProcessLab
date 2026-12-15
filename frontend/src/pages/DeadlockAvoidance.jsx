@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { analyzeSafety } from '../algorithms/bankersAlgorithm.js'
@@ -77,8 +78,8 @@ function ResourceMatrix({ name, description, rows, resources, errors, onEdit }) 
   )
 }
 
-export default function DeadlockAvoidance() {
-  const [config, setConfig] = useState(initial)
+export default function DeadlockAvoidance({ saved, restored }) {
+  const [config, setConfig] = useState(restored ?? initial)
   const [runNumber, setRunNumber] = useState(0)
   const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
@@ -118,6 +119,7 @@ export default function DeadlockAvoidance() {
           Deadlock occurs when processes wait indefinitely for resources held by each other.
           Deadlock avoidance checks whether granting a request would leave a way for every process to finish.
         </PageHeader>
+        <SaveSimulation module="deadlock-avoidance" saved={saved} inputs={config} />
       </div>
       <form className="simulation-stack" noValidate onSubmit={event => {
         event.preventDefault()

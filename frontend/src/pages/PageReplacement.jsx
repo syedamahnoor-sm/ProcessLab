@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
@@ -64,8 +65,8 @@ function PageResults({ result }) {
   )
 }
 
-export default function PageReplacement() {
-  const [config, setConfig] = useState(initial)
+export default function PageReplacement({ saved, restored }) {
+  const [config, setConfig] = useState(restored ?? initial)
   const [checked, setChecked] = useState(false)
   const [result, setResult] = useState(null)
   const [runNumber, setRunNumber] = useState(0)
@@ -98,6 +99,7 @@ export default function PageReplacement() {
           A request is a hit if its page is present and a fault if it is missing.
           On a fault, the operating system loads the page into an empty frame or replaces a resident page if all frames are full.
         </PageHeader>
+        <SaveSimulation module="page-replacement" saved={saved} inputs={config} />
       </div>
       <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={run}>

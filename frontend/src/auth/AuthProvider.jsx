@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AuthContext } from './useAuth.js'
 import { request } from './api.js'
 
@@ -6,6 +6,9 @@ export default function AuthProvider({ children }) {
   const [session, setSession] = useState({ status: 'loading' })
   const [busy, setBusy] = useState(false)
   const active = useRef(null)
+  const expire = useCallback(owner => {
+    setSession(current => current.user?.id === owner ? { status: 'guest', expired: true } : current)
+  }, [])
 
   async function perform(action, data) {
     if (active.current?.action && active.current.action !== 'me') return 'Please wait for the current request.'
@@ -37,7 +40,7 @@ export default function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user: session.user, authenticationStatus: session.status, isAuthenticated: Boolean(session.user),
-      isLoading: session.status === 'loading', busy, logoutError: session.logoutError,
+      isLoading: session.status === 'loading', busy, expire, expired: session.expired, logoutError: session.logoutError,
       register: data => perform('register', data), login: data => perform('login', data),
       logout: () => perform('logout'), refreshUser: () => perform('me'),
     }}>

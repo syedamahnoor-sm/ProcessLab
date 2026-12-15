@@ -50,18 +50,22 @@ During browser checks, try pausing, changing speeds, editing inputs and navigati
 
 Use Node.js 24 and the two lockfiles. Keep startup in `backend/server.js` and import `createApp` for HTTP tests. Use `requireDatabase` before future storage-dependent handlers. It checks availability and returns 503 on failure. Enforce authentication and ownership separately. CORS only controls browser access. Forward errors to the central handler and keep driver messages, secrets and request bodies out of logs.
 
-Follow the [database contract](DATABASE-DESIGN.md). Update the independent backend validators and their tests alongside simulator input changes. Replace whole configurations and validate complete documents before saving. Avoid unchecked updates to Mixed fields. Use explicit student-facing response allowlists. Run the separate live suite only with a fresh authorized test database following the README.
+Follow the [database contract](DATABASE-DESIGN.md). Update the shared configuration validator and their tests alongside simulator input changes. Replace whole configurations and validate complete documents before saving. Avoid unchecked updates to Mixed fields. Use explicit student-facing response allowlists. Run the separate live suite only with a fresh authorized test database following the README.
 
 ## Authentication conventions
 
 Keep public simulation routes independent of session checks. Use the shared API URL and credentialed Fetch for accounts. Never persist passwords or tokens in the frontend. See [authentication](AUTHENTICATION.md) for cookie settings, origin checks and test boundaries. Mount future private endpoints behind cookie parsing and `requireAuth`. Derive ownership from `req.user.id` and enforce `trustedOrigin` on mutations. Keep persistence doubles in tests only. Atlas testing is deferred to Phase 27.
+
+## Saved simulations
+
+Use the shared version 1 input validator in `shared/simulationValidation.mjs` and the form adapters in `frontend/src/saved/configuration.js`. Keep request fields allowlisted. Scope each read and write to the authenticated owner. Test both student identities and run the [round-trip checks](SAVED-SIMULATIONS.md) whenever an input contract changes. History contains explicitly saved records only.
 
 ## Validate and contribute
 
 Install from the lockfiles and start both projects using the [README](../README.md). From the repository root, run:
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

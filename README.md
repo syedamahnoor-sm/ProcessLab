@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations, challenges and progress tracking remain planned.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenges and progress tracking remain planned.
 
 ## Frontend routes
 
@@ -20,7 +20,7 @@ The public landing page, learning workspace and shared navigation are available.
 | `/simulators/deadlock-avoidance` | Deadlock Avoidance |
 | `/simulators/disk-scheduling` | Disk Scheduling |
 | `/challenges` | Challenge Mode |
-| `/saved-simulations` | Saved Simulations (private placeholder) |
+| `/saved-simulations` | Saved Simulations (private library) |
 
 Unknown URLs show a page with a link back to the workspace.
 
@@ -213,7 +213,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
 | Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
-| User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
+| User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
 
 Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend integration. Kaneez Fatima also handles the backend API. All members share testing, debugging, documentation and the final presentation.
@@ -249,11 +249,17 @@ Open http://localhost:5173. Open the workspace to see **API connected** when the
 
 ## Student authentication
 
-Use the same hostname for the browser and API, by default `http://localhost:5173` and `http://localhost:3000`. The landing page, workspace, Challenge Mode placeholder and all simulators are public. Saved Simulations redirects guests to sign in and remains a placeholder after authentication.
+Use the same hostname for the browser and API, by default `http://localhost:5173` and `http://localhost:3000`. The landing page, workspace, Challenge Mode placeholder and all simulators are public. Saved Simulations redirects guests to sign in and opens their personal library after authentication.
 
 Express supports `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout`. Registration uses asynchronous bcrypt at cost 12. Registration and login issue an HttpOnly SameSite=Lax cookie with a signed HS256 JWT. React Context restores sessions using credentialed Fetch. Sign out clears the cookie. A copied token can still work until expiry. Each IP gets 10 signup requests and 10 failed login attempts per 15 minutes in separate in-memory counters.
 
 Development works without a local environment file. Without MongoDB or a signing key, registration and login return 503. For Phase 27, generate a private key locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Set `JWT_SECRET` to its 64 hexadecimal digits in `backend/.env`. Keep it private. `JWT_EXPIRES_IN` accepts 1h through 24h and defaults to 24h. See [authentication details](docs/AUTHENTICATION.md).
+
+## Saved simulations and personal history
+
+All five simulators support explicit saves before or during execution. The dashboard shows the three most recently updated records. Search the private library by title, filter by simulator or algorithm and sort by date or title. Pages contain 12 records by default. Opening a record restores validated version 1 inputs for local execution. Update edits the original, while save as new creates another record. Cards support rename and confirmed deletion. Only explicit saves appear in history.
+
+The authenticated API supports POST and GET at `/api/simulations` and GET, PATCH and DELETE at `/api/simulations/:id`. Queries and writes are scoped to the authenticated student. No results, snapshots or tokens are stored in the record. Unavailable database services leave guest simulations operational. See [the API and storage guide](docs/SAVED-SIMULATIONS.md) for the contracts, ownership and testing. Live database-backed ownership and persistence checks are deferred to Phase 27.
 
 ## Atlas setup deferred to Phase 27
 
@@ -284,7 +290,7 @@ Use this only with explicit Atlas test authorization. Generate a new name for ea
 ## Checks
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

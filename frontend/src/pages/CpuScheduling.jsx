@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { nextRowNumber } from '../saved/configuration.js'
+import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
@@ -46,10 +48,10 @@ function integerError(value, minimum) {
   return ''
 }
 
-export default function CpuScheduling() {
-  const [algorithm, setAlgorithm] = useState(cpuScheduling.algorithms[0])
-  const [processes, setProcesses] = useState([blankProcess(1)])
-  const [quantum, setQuantum] = useState('')
+export default function CpuScheduling({ saved, restored }) {
+  const [algorithm, setAlgorithm] = useState(restored?.algorithm ?? cpuScheduling.algorithms[0])
+  const [processes, setProcesses] = useState(restored?.processes ?? [blankProcess(1)])
+  const [quantum, setQuantum] = useState(restored?.quantum ?? '')
   const [checked, setChecked] = useState(false)
   const [result, setResult] = useState(null)
   const [runError, setRunError] = useState('')
@@ -121,6 +123,7 @@ export default function CpuScheduling() {
   function addProcess() {
     clearComparison()
     clearResult()
+    nextId.current = nextRowNumber(processes, 'P', nextId.current)
     const process = blankProcess(nextId.current++)
     setProcesses((current) => [...current, process])
   }
@@ -178,6 +181,7 @@ export default function CpuScheduling() {
       <Button to="/dashboard" className="button-secondary">Back to workspace</Button>
       <div className="mt-6">
         <PageHeader title={cpuScheduling.title}>{cpuScheduling.description}</PageHeader>
+        <SaveSimulation module="cpu-scheduling" saved={saved} inputs={{ algorithm, processes, quantum }} />
       </div>
 
       <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>

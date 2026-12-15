@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import Card from '../components/Card.jsx'
+import Library from '../saved/Library.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { practiceModules, simulatorModules } from '../modules.js'
 
@@ -24,14 +25,15 @@ export default function Dashboard() {
           ))}
         </div>
       </section>
+      <Library recent />
       <section className="mt-8" aria-labelledby="practice-heading">
         <h2 className="section-title" id="practice-heading">Practice and saved work</h2>
         <div className="module-grid">
           {practiceModules.map(({ path, title, description }) => (
             <Card title={title} key={path} className="workspace-card">
               <p className="card-copy">{description}</p>
-              <p className="card-copy">Planned</p>
-              <Link className="text-link" to={path}>About {title}</Link>
+              {path === '/challenges' && <p className="card-copy">Planned</p>}
+              <Link className="text-link" to={path}>{path === '/challenges' ? 'About' : 'Open'} {title}</Link>
             </Card>
           ))}
         </div>
