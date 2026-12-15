@@ -218,10 +218,10 @@ Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend inte
 
 ## Stack and structure
 
-The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. Visualizations use SVG and CSS. MongoDB with Mongoose is planned for later phases. The project uses plain JavaScript, Git, GitHub, and the Node.js built-in test runner.
+The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. Visualizations use SVG and CSS. The Node.js backend uses Express, Helmet, restricted CORS and Mongoose for MongoDB Atlas. All simulation work stays in the browser. The backend foundation includes schemas and readiness checks. Live Atlas verification is pending manual configuration.
 
 - `frontend/src/` contains routes, pages, shared components, styles, simulator algorithms and their tests.
-- `backend/` contains the Express health server and `.env.example`.
+- `backend/server.js` loads validated settings, connects to Atlas and manages HTTP startup and shutdown. Importing `backend/src/app.js` creates no listener or connection. See [Database design](docs/DATABASE-DESIGN.md) for models and input contracts.
 - `docs/` contains the [contributor guide](docs/CONTRIBUTOR-GUIDE.md).
 
 ## Setup
@@ -245,7 +245,29 @@ npm --prefix frontend run dev
 
 Open http://localhost:5173. Open the workspace to see **API connected** when the backend responds. The health endpoint is http://127.0.0.1:3000/api/health and returns `{"status":"ok"}`. Use `npm --prefix backend start` to run the backend without watch mode.
 
-For custom settings, copy `backend/.env.example` to `backend/.env`. If you change the API port, set `VITE_API_URL` in `frontend/.env.local` to the matching API origin. Set `FRONTEND_ORIGIN` in the backend environment to the exact origin you open in your browser.
+## Optional Atlas setup for development
+
+The API indicator checks liveness only. Without a URI, development starts without attempting a connection. A failed initial connection also leaves development HTTP available. Fix access and restart after an initial failure. All simulators work offline from MongoDB.
+
+1. Authorize your current public IP in Atlas Network Access. Create a database user with `readWrite` limited to `processlab` for documents and indexes. Keep TLS verification enabled.
+2. Create `backend/.env` from `backend/.env.example` only if absent. Edit it privately. Percent-encode reserved characters in each credential. Keep secrets out of Git, frontend settings and logs.
+
+```dotenv
+PORT=3000
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/processlab?retryWrites=true&w=majority
+MONGODB_TEST_URI=
+```
+
+3. Restart with `npm --prefix backend run dev`. Node loads the file from the backend directory. The application explicitly selects `processlab`. Both MongoDB SRV and standard URIs require TLS. Use the illustrated minimal options. The port accepts 1 through 65535. For another port, set `VITE_API_URL` in `frontend/.env.local` to the matching API origin. Use exact comma-separated HTTP(S) origins for `CLIENT_ORIGIN` (legacy fallback `FRONTEND_ORIGIN`).
+4. Check `GET http://127.0.0.1:3000/api/health/ready`. A successful ping returns HTTP 200 and `{"status":"ready","database":"connected"}`. Missing or unresponsive storage returns HTTP 503 and `{"status":"unavailable","database":"disconnected"}`. Check the active cluster, IP access, DNS, credentials, database permissions and certificate trust if unavailable.
+
+Supported modes are development (default), test and production. Invalid settings fail startup. Production also requires a URI, connection, ping and successful index setup before listening. The driver uses a five-second server selection timeout and readiness uses a two-second ping timeout. After disconnection, liveness remains independent. SIGINT and SIGTERM stop HTTP and disconnect Mongoose with a shutdown deadline.
+
+### Separate live verification
+
+Use this only with explicit Atlas test authorization. Generate a new name for each run with `node -e "console.log('processlab_test_'+require('node:crypto').randomBytes(8).toString('hex'))"`. Grant a dedicated test user readWrite only on that empty database. Set `MONGODB_TEST_URI` in the same backend file to the SRV URI with the generated name in place of `processlab` and dedicated credentials. Run `npm --prefix backend run test:integration`. Missing configuration skips the test. It never falls back to the application URI. It checks ping, indexes, persistence, projections, validation, references and repeated attempts, removes its own records and disconnects. Empty collections remain for manual review.
 
 ## Checks
 
@@ -253,6 +275,7 @@ For custom settings, copy `backend/.env.example` to `backend/.env`. If you chang
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js
+npm --prefix backend test
 npm --prefix frontend audit
 npm --prefix backend audit
 ```

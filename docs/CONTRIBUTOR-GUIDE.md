@@ -46,6 +46,12 @@ Run `node --test frontend/src/algorithms/simulatorRegression.test.js` for the se
 
 During browser checks, try pausing, changing speeds, editing inputs and navigating away while playing. Check active columns after resizing a long matrix, including at 320 px. Check that keyboard focus and manual explanations remain accessible. See the [QA report](QA-REPORT.md) for tested limits.
 
+## Backend conventions
+
+Use Node.js 24 and the two lockfiles. Keep startup in `backend/server.js` and import `createApp` for HTTP tests. Use `requireDatabase` before future storage-dependent handlers. It checks availability and returns 503 on failure. Enforce authentication and ownership separately. CORS only controls browser access. Forward errors to the central handler and keep driver messages, secrets and request bodies out of logs.
+
+Follow the [database contract](DATABASE-DESIGN.md). Update the independent backend validators and their tests alongside simulator input changes. Replace whole configurations and validate complete documents before saving. Avoid unchecked updates to Mixed fields. Use explicit student-facing response allowlists. Run the separate live suite only with a fresh authorized test database following the README.
+
 ## Validate and contribute
 
 Install from the lockfiles and start both projects using the [README](../README.md). From the repository root, run:
@@ -55,6 +61,7 @@ node --test "frontend/src/algorithms/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js
+npm --prefix backend test
 ```
 
 Smoke-test your route, keyboard controls, and narrow layouts. Verify shared navigation and an existing simulator if you change shared code. Start from current `main`, work on a short-lived branch for your assigned change, and open a focused pull request with the checks you ran. Keep local environment values and review screenshots outside commits. Coordinate changes to shared files with the team.

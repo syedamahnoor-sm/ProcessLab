@@ -1,4 +1,14 @@
-# ProcessLab core simulator QA
+# ProcessLab QA
+
+## Phase 21 backend foundation
+
+An isolated archive of the staged source passed both lockfile installs, 183 frontend tests, 13 backend tests, frontend lint and production build, and backend syntax checks under Node.js 24. Both npm audits reported zero vulnerabilities at verification time.
+
+The database-independent suite exercised environment validation, HTTP liveness, readiness, CORS, security headers, body limits, generic error handling, shutdown and real Mongoose document validation. Tests checked simulator policy names against the frontend registry, private field serialization and index declarations. Successful readiness and connection failures used explicit doubles. Without MongoDB, the running server returned HTTP 200 from `/api/health` and HTTP 503 from `/api/health/ready`.
+
+Headless Edge connected the isolated frontend and API on ports 5191 and 3091. All 17 policies ran with example data, playback controls, reset and comparison where supported. Invalid inputs were checked across all five modules. Route checks covered landing, dashboard, simulators, both practice placeholders, unknown routes, refresh, history, sidebar and mobile navigation. At 1920, 1440, 1024, 768, 390 and 320 px, route checks found no page overflow. Keyboard navigation, API status and reduced motion were checked. The passing runs recorded no browser console errors. No dedicated screen-reader audit was performed. Vite required the full Windows temporary directory path to serve its client during this check.
+
+Live Atlas verification remains pending. The separate integration command reported a skip with no test URI. Real connectivity, index creation and enforcement, persistence, database projections and cleanup require a dedicated authorized test database. No account, saved simulation, challenge or progress APIs are available yet.
 
 ## Phase 20 verification
 

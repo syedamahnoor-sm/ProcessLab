@@ -1,0 +1,52 @@
+# ProcessLab data model
+
+MongoDB Atlas hosts the application database `processlab`. The application explicitly selects that name and enables TLS. The independent live suite accepts only a separately authorized empty SRV database named `processlab_test_` followed by 16 lowercase hexadecimal digits. Use a fresh name and test credentials for each run. See the [setup guide](../README.md). No live connection or persistence is implied by schema tests.
+
+```mermaid
+erDiagram
+    users ||--o{ savedsimulations : owns
+    users ||--o{ challengeattempts : submits
+    challenges ||--o{ challengeattempts : receives
+```
+
+## Collections and constraints
+
+Each document has an ObjectId `_id` with the standard unique index. All listed fields are required unless marked optional or generated. Mongoose creates Date timestamps `createdAt` and `updatedAt` except for attempts, which have only `createdAt`. Text fields are trimmed. Unknown model fields are rejected. Indexes below are declared in schemas. The server requests their creation on configured startup. Only the database can enforce uniqueness once the index exists.
+
+| Collection | Fields and rules | Additional indexes |
+| --- | --- | --- |
+| users | name string 2-80 characters, email string up to 254 with basic syntax validation and lowercase normalization, passwordHash string 40-512 with bcrypt or Argon2id prefix | unique email ascending |
+| savedsimulations | userId ObjectId referencing User, shared inputs below, schemaVersion integer default and only value 1 | userId ascending then updatedAt descending |
+| challenges | shared inputs, difficulty string easy/medium/hard, question string up to 2000, answerType string, expectedAnswer typed below, explanation string up to 3000, points integer 1-1000, isActive Boolean default true | none |
+| challengeattempts | userId and challengeId ObjectId references to User and Challenge, submittedAnswer as below, isCorrect Boolean, score integer 0 through maxScore, maxScore integer 1-1000 | userId ascending then createdAt descending, plus userId and challengeId ascending (nonunique for retries) |
+
+References do not enforce foreign keys or cascades. Future controllers must check existence and authenticated ownership on every private operation and derive correctness and scores on the server. Progress can be aggregated from owned simulations and attempts without another collection.
+
+PasswordHash, expectedAnswer and explanation are excluded from default queries and removed by document JSON and object transforms. Future student responses must allowlist public fields, including for lean queries. The hash shape check is only a storage constraint. A future authentication service must generate and verify secure hashes. Never accept plaintext into storage.
+
+## Shared simulation inputs
+
+Both simulations and challenges contain title (1-120 characters), module (route slug), algorithm (exact frontend label) and configuration (bounded object). Store normalized numbers, preserving queue order and repeated values. Reject unknown properties, numeric strings and non-finite values. Each configuration below fits well inside the 100 KB request limit. Do not persist computed results, playback history or UI state.
+
+| Module | Algorithm | Configuration |
+| --- | --- | --- |
+| cpu-scheduling | FCFS, SJF, SRTF, Round Robin, Priority Scheduling | processes with id, arrivalTime, burstTime and optional priority. Priority Scheduling requires priority. Round Robin requires quantum and at most 2000 slices summed over rounded-up burst/quantum ratios. |
+| memory-allocation | First Fit, Best Fit, Worst Fit | blocks and processes, each with id and positive size in KB. A request can exceed available capacity. |
+| page-replacement | FIFO, LRU, Optimal | references array of 1-100 pages from 0 to 9999 and frameCount 1-10 |
+| deadlock-avoidance | Banker's Algorithm | processCount 1-10, resourceCount 1-6, allocation and maximum matrices of exactly these dimensions and available vector of resourceCount units. Each claim must cover its allocation and fit the column total held plus available. Valid unsafe inputs are allowed. |
+| disk-scheduling | FCFS, SSTF, SCAN, C-SCAN, LOOK | queue array of 1-100 cylinders, head and maximum. Queue entries and head range from zero to maximum inclusive. Maximum is positive. Direction field `direction` takes left or right and is optional only for FCFS and SSTF. |
+
+All simulator quantities are integers from 0 through 1,000,000 unless further restricted. Burst time and quantum are positive. CPU and memory lists each have 1-50 rows, with unique trimmed string IDs of 1-32 characters per list. CPU reserves IDLE. Keep the independent server checks aligned with the browser validators. The model tests compare all labels to the frontend registry. Validate full documents on write and replace entire configuration objects when editing.
+
+## Answers
+
+A challenge stores the raw expected value alongside answerType. Each attempt stores exactly `{type, value}` in submittedAnswer. The type uses the same vocabulary. Future controllers must check it against the referenced challenge.
+
+| Type | Value |
+| --- | --- |
+| number | finite number with absolute value at most one billion |
+| option | identifier of 1-64 ASCII letters, digits, underscores or hyphens |
+| safety | string safe or unsafe |
+| sequence | ordered array of 1-100 such identifiers or integers from 0 to 1,000,000 |
+
+The schemas validate representation only. Authentication, saving through the API, question delivery, grading and progress features remain future work.
