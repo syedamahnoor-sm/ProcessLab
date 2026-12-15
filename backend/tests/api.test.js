@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { randomBytes } from 'node:crypto'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
 import { readEnv } from '../src/config/env.js'
@@ -11,9 +12,11 @@ const config = readEnv({})
 const origin = 'http://localhost:5173'
 
 test('development defaults and explicit production origins and URI formats', () => {
-  assert.deepEqual(config, { port: 3000, mode: 'development', uri: '', origins: [origin] })
+  assert.deepEqual(config, { port: 3000, mode: 'development', uri: '', origins: [origin],
+    auth: { secret: null, seconds: 86400, secure: false } })
   for (const uri of ['mongodb://localhost/processlab', 'mongodb+srv://cluster.example.net/processlab?retryWrites=true&w=majority']) {
-    const settings = readEnv({ NODE_ENV: 'production', CLIENT_ORIGIN: origin + ',https://example.org', MONGODB_URI: uri })
+    const settings = readEnv({ NODE_ENV: 'production', JWT_SECRET: randomBytes(32).toString('hex'),
+      CLIENT_ORIGIN: origin + ',https://example.org', MONGODB_URI: uri })
     assert.deepEqual(settings.origins, [origin, 'https://example.org'])
   }
 })

@@ -17,7 +17,7 @@ export async function startServer(config, database = createDatabase(config.uri, 
   if (!connected && config.mode === 'production') throw new Error('Database unavailable.')
   if (!connected) console.warn(config.uri ? 'MongoDB unavailable. Check access and index permissions.' : 'MongoDB not configured.')
 
-  const app = createApp({ origins: config.origins, database })
+  const app = createApp({ origins: config.origins, auth: config.auth, database })
   const server = app.listen(config.port, '127.0.0.1')
   try {
     await new Promise((resolve, reject) => {

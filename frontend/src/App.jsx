@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import AppLayout from './components/AppLayout.jsx'
+import AuthProvider from './auth/AuthProvider.jsx'
+import AuthPage from './auth/AuthPage.jsx'
+import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling, practiceModules } from './modules.js'
 import Landing from './pages/Landing.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -33,6 +36,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<AuthPage key="login" />} />
+      <Route path="/register" element={<AuthPage key="register" register />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path={cpuScheduling.path} element={<CpuScheduling />} />
@@ -41,7 +46,9 @@ function AppRoutes() {
         <Route path={deadlockAvoidance.path} element={<DeadlockAvoidance />} />
         <Route path={diskScheduling.path} element={<DiskScheduling />} />
         {practiceModules.map((module) => (
-          <Route path={module.path} key={module.path} element={<ModulePage module={module} />} />
+          <Route path={module.path} key={module.path} element={module.path === '/saved-simulations'
+            ? <ProtectedRoute><ModulePage module={module} /></ProtectedRoute>
+            : <ModulePage module={module} />} />
         ))}
       </Route>
       <Route path="*" element={<NotFound />} />
@@ -50,5 +57,5 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return <BrowserRouter><AppRoutes /></BrowserRouter>
+  return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>
 }

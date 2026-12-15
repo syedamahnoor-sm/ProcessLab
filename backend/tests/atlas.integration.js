@@ -1,15 +1,63 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
+import { createApp } from '../src/app.js'
+import { matchesPassword } from '../src/utils/password.js'
 import { databaseName } from '../src/config/env.js'
-import { connectionOptions } from '../src/config/database.js'
+import { connectionOptions, createDatabase } from '../src/config/database.js'
 import User from '../src/models/User.js'
 import SavedSimulation from '../src/models/SavedSimulation.js'
 import Challenge from '../src/models/Challenge.js'
 import ChallengeAttempt from '../src/models/ChallengeAttempt.js'
 
 const uri = process.env.MONGODB_TEST_URI
+
+// Runs only after the dedicated database and its indexes have been checked.
+async function verifyAuthentication() {
+  const origin = 'http://localhost:5173'
+  const auth = { secret: randomBytes(32), seconds: 3600, secure: false }
+  const database = createDatabase(uri)
+  const server = createApp({ origins: [origin], database, auth }).listen(0, '127.0.0.1')
+  const email = randomUUID() + '@example.invalid'
+  const password = randomUUID()
+  let id
+  async function call(path, data, cookie = '') {
+    return fetch('http://127.0.0.1:' + server.address().port + '/api/auth/' + path, {
+      method: path === 'me' ? 'GET' : 'POST',
+      headers: { origin, cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    })
+  }
+  try {
+    await new Promise((resolve, reject) => server.once('listening', resolve).once('error', reject))
+    const data = { name: 'Test Student', email, password }
+    const created = await call('register', data)
+    assert.equal(created.status, 201)
+    id = (await created.json()).user.id
+    const user = await User.findById(id).select('+passwordHash')
+    assert.ok(await matchesPassword(password, user.passwordHash))
+    assert.equal((await call('register', data)).status, 409)
+    const first = created.headers.get('set-cookie').split(';')[0]
+    assert.equal((await call('me', undefined, first)).status, 200)
+    assert.equal((await call('login', { email, password: randomUUID() })).status, 401)
+    const login = await call('login', { email, password })
+    assert.equal(login.status, 200)
+    const cookie = login.headers.get('set-cookie').split(';')[0]
+    const restored = await call('me', undefined, cookie)
+    assert.equal((await restored.json()).user.id, id)
+    assert.equal((await call('me', undefined, 'processlab_session=invalid')).status, 401)
+    const logout = await call('logout', undefined, cookie)
+    assert.equal(logout.status, 200)
+    assert.match(logout.headers.get('set-cookie'), /Expires=.*1970/)
+    assert.equal((await call('me')).status, 401)
+    assert.equal((await User.deleteOne({ _id: id, email })).deletedCount, 1)
+    assert.equal((await call('me', undefined, cookie)).status, 401)
+  } finally {
+    server.close()
+    if (id) await User.deleteOne({ _id: id, email })
+  }
+}
 
 test('live Atlas persistence in a dedicated empty database', {
   skip: uri ? false : 'Live testing is unconfigured. Set MONGODB_TEST_URI for a new authorized test database.',
@@ -46,6 +94,8 @@ test('live Atlas persistence in a dedicated empty database', {
       }
     }
 
+    stage = 'authentication through the HTTP API'
+    await verifyAuthentication()
     stage = 'user validation, default projection and unique email'
     const data = { name: 'Test Student', email: randomUUID() + '@example.invalid', passwordHash: '$2b$12$' + 'x'.repeat(53) }
     const user = await insert(User, data)

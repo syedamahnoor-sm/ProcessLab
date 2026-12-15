@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import AccountLinks from '../auth/AccountLinks.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { simulatorModules } from '../modules.js'
@@ -14,6 +15,7 @@ export default function Landing() {
           </Link>
           <a className="module-nav-link" href="#modules">Modules</a>
           <Button to="/dashboard" className="button-secondary">Workspace</Button>
+          <AccountLinks />
         </nav>
       </header>
       <main className="public-container public-main" id="main-content" tabIndex={-1}>

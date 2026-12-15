@@ -41,5 +41,17 @@ export function readEnv(env = process.env) {
     .split(',').map(value => origin(value.trim()))
   if (mode === 'production' && !uri) throw new Error('MONGODB_URI is required in production.')
   if (uri) databaseName(uri)
-  return { port: Number(port), mode, origins, uri }
+  const key = env.JWT_SECRET ?? ''
+  if ((mode === 'production' || key) && !/^[0-9a-f]{64}$/i.test(key)) {
+    throw new Error('JWT_SECRET requires 32 random bytes encoded as 64 hex digits.')
+  }
+  const lifetime = /^([1-9]|1[0-9]|2[0-4])h$/.exec(env.JWT_EXPIRES_IN ?? '24h')
+  if (!lifetime) throw new Error('JWT_EXPIRES_IN must be 1h through 24h.')
+  const local = origins.every(value => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(value))
+  const auth = {
+    secret: key ? Buffer.from(key, 'hex') : null,
+    seconds: Number(lifetime[1]) * 3600,
+    secure: mode === 'production' || !local,
+  }
+  return { port: Number(port), mode, origins, uri, auth }
 }

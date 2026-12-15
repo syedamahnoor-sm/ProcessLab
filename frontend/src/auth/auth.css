@@ -1,0 +1,47 @@
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.account-links a:hover { text-decoration: underline; }
+.sidebar .account-links {
+  margin-top: 1.5rem;
+  padding: 1rem 0.55rem;
+  border-top: 1px solid var(--sage);
+  color: var(--white);
+}
+.sidebar .account-links .button { background: var(--cream); color: var(--forest); }
+.auth-page {
+  width: min(100%, 66rem);
+  margin: auto;
+  min-height: 100svh;
+  padding: var(--space);
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: var(--space);
+}
+.auth-intro .public-brand { margin-bottom: 2.5rem; font-size: 1.3rem; }
+.session-notice { overflow-wrap: anywhere; color: var(--success); }
+.auth-form {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--sage);
+  border-radius: var(--radius);
+  padding: clamp(1rem, 4vw, 2.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.auth-form .text-link { justify-self: start; }
+.auth-form .field-error:empty { display: none; }
+.auth-form button.text-link { cursor: pointer; margin: 0; }
+.auth-form input[aria-invalid] { border-color: var(--error); }
+@media (max-width: 48rem) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); max-width: 32rem; align-content: center; }
+  .auth-intro .public-brand { margin-bottom: 1rem; }
+  .auth-intro .page-header p { margin-bottom: 0; }
+}

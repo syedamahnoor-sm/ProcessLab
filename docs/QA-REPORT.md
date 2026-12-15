@@ -1,5 +1,17 @@
 # ProcessLab QA
 
+## Phase 22 student authentication
+
+An isolated Git archive passed frontend and backend lockfile installation on Windows with Node.js 24. The 186 frontend tests and 21 backend tests passed, along with frontend lint, production build and backend syntax checks. Both npm audits reported zero vulnerabilities. npm warned that bcrypt's install script was outside its allowScripts list. Native bcrypt loaded and passed the hashing and comparison tests without any policy changes.
+
+The HTTP tests use real Express, bcrypt at cost 12 and signed JWTs. Mongoose documents are validated locally and test doubles supply storage and database readiness. Checks included registration races, projections, invalid signatures and claims, expiration, deleted users, cookie attributes, allowed origins, rate limits and unavailable dependencies. Production startup rejected missing database or signing settings. Development liveness returned 200, readiness returned 503 and account creation and login returned 503 without configuration. A separate run with a temporary signing key and no database confirmed both mutations still returned 503.
+
+Headless Edge exercised both forms, validation focus, labels, Enter submission, password toggles, guest links and private-route redirects. Real guest session checks returned 401 and unavailable account requests returned 503 as expected. Isolated browser Fetch interception simulated successful registration, login, session restoration, authenticated navigation, logout failure and retry, offline errors and safe redirect fallback. No simulated accounts were added to application code.
+
+Checks covered widths of 1920, 1440, 1024, 768, 390 and 320 px. Route and form checks found no horizontal page overflow. The harness uses the document client width to account for vertical scrollbars and allows normal scrolling inside long password inputs. All 17 simulator examples ran as guests with playback, validation, reset and applicable comparison checks. Landing, dashboard, public routes, history, sidebar, mobile navigation and API connectivity passed. No unexpected console errors were observed. Keyboard and visual checks were performed without a dedicated screen reader.
+
+Live Atlas registration, cookie restoration against a persisted user, uniqueness enforcement and record cleanup await Phase 27. The separate integration suite was extended and left unexecuted. See [authentication](AUTHENTICATION.md) for setup and limitations.
+
 ## Phase 21 backend foundation
 
 An isolated archive of the staged source passed both lockfile installs, 183 frontend tests, 13 backend tests, frontend lint and production build, and backend syntax checks under Node.js 24. Both npm audits reported zero vulnerabilities at verification time.

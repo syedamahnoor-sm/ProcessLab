@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
+import { apiUrl } from '../auth/api.js'
+import { useAuth } from '../auth/useAuth.js'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
 
-const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:3000'
-
 export default function AppLayout() {
+  const { state } = useLocation()
+  const { user } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [apiStatus, setApiStatus] = useState('Checking API')
   const menuButton = useRef(null)
@@ -48,6 +50,7 @@ export default function AppLayout() {
       />
       <Sidebar open={menuOpen} onNavigate={closeMenu} />
       <main id="main-content" className="page-container" tabIndex={-1}>
+        {user && state?.signedIn && <p role="status" className="session-notice">Signed in as {user.name}</p>}
         <Outlet />
       </main>
     </div>

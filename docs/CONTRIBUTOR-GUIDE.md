@@ -52,12 +52,16 @@ Use Node.js 24 and the two lockfiles. Keep startup in `backend/server.js` and im
 
 Follow the [database contract](DATABASE-DESIGN.md). Update the independent backend validators and their tests alongside simulator input changes. Replace whole configurations and validate complete documents before saving. Avoid unchecked updates to Mixed fields. Use explicit student-facing response allowlists. Run the separate live suite only with a fresh authorized test database following the README.
 
+## Authentication conventions
+
+Keep public simulation routes independent of session checks. Use the shared API URL and credentialed Fetch for accounts. Never persist passwords or tokens in the frontend. See [authentication](AUTHENTICATION.md) for cookie settings, origin checks and test boundaries. Mount future private endpoints behind cookie parsing and `requireAuth`. Derive ownership from `req.user.id` and enforce `trustedOrigin` on mutations. Keep persistence doubles in tests only. Atlas testing is deferred to Phase 27.
+
 ## Validate and contribute
 
 Install from the lockfiles and start both projects using the [README](../README.md). From the repository root, run:
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

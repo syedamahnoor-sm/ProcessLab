@@ -4,13 +4,15 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Persistence, accounts, saved simulations, challenges and progress tracking remain planned.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations, challenges and progress tracking remain planned.
 
 ## Frontend routes
 
 | Route | Page |
 | --- | --- |
 | `/` | Public landing page |
+| `/login` | Student sign-in |
+| `/register` | Student registration |
 | `/dashboard` | Learning workspace |
 | `/simulators/cpu-scheduling` | CPU Scheduling |
 | `/simulators/memory-allocation` | Memory Allocation |
@@ -18,7 +20,7 @@ The public landing page, learning workspace and shared navigation are available.
 | `/simulators/deadlock-avoidance` | Deadlock Avoidance |
 | `/simulators/disk-scheduling` | Disk Scheduling |
 | `/challenges` | Challenge Mode |
-| `/saved-simulations` | Saved Simulations |
+| `/saved-simulations` | Saved Simulations (private placeholder) |
 
 Unknown URLs show a page with a link back to the workspace.
 
@@ -243,9 +245,17 @@ npm --prefix backend run dev
 npm --prefix frontend run dev
 ```
 
-Open http://localhost:5173. Open the workspace to see **API connected** when the backend responds. The health endpoint is http://127.0.0.1:3000/api/health and returns `{"status":"ok"}`. Use `npm --prefix backend start` to run the backend without watch mode.
+Open http://localhost:5173. Open the workspace to see **API connected** when the backend responds. The health endpoint is http://localhost:3000/api/health and returns `{"status":"ok"}`. Use `npm --prefix backend start` to run the backend without watch mode.
 
-## Optional Atlas setup for development
+## Student authentication
+
+Use the same hostname for the browser and API, by default `http://localhost:5173` and `http://localhost:3000`. The landing page, workspace, Challenge Mode placeholder and all simulators are public. Saved Simulations redirects guests to sign in and remains a placeholder after authentication.
+
+Express supports `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout`. Registration uses asynchronous bcrypt at cost 12. Registration and login issue an HttpOnly SameSite=Lax cookie with a signed HS256 JWT. React Context restores sessions using credentialed Fetch. Sign out clears the cookie. A copied token can still work until expiry. Each IP gets 10 signup requests and 10 failed login attempts per 15 minutes in separate in-memory counters.
+
+Development works without a local environment file. Without MongoDB or a signing key, registration and login return 503. For Phase 27, generate a private key locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Set `JWT_SECRET` to its 64 hexadecimal digits in `backend/.env`. Keep it private. `JWT_EXPIRES_IN` accepts 1h through 24h and defaults to 24h. See [authentication details](docs/AUTHENTICATION.md).
+
+## Atlas setup deferred to Phase 27
 
 The API indicator checks liveness only. Without a URI, development starts without attempting a connection. A failed initial connection also leaves development HTTP available. Fix access and restart after an initial failure. All simulators work offline from MongoDB.
 
@@ -258,12 +268,14 @@ NODE_ENV=development
 CLIENT_ORIGIN=http://localhost:5173
 MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/processlab?retryWrites=true&w=majority
 MONGODB_TEST_URI=
+JWT_SECRET=
+JWT_EXPIRES_IN=24h
 ```
 
 3. Restart with `npm --prefix backend run dev`. Node loads the file from the backend directory. The application explicitly selects `processlab`. Both MongoDB SRV and standard URIs require TLS. Use the illustrated minimal options. The port accepts 1 through 65535. For another port, set `VITE_API_URL` in `frontend/.env.local` to the matching API origin. Use exact comma-separated HTTP(S) origins for `CLIENT_ORIGIN` (legacy fallback `FRONTEND_ORIGIN`).
-4. Check `GET http://127.0.0.1:3000/api/health/ready`. A successful ping returns HTTP 200 and `{"status":"ready","database":"connected"}`. Missing or unresponsive storage returns HTTP 503 and `{"status":"unavailable","database":"disconnected"}`. Check the active cluster, IP access, DNS, credentials, database permissions and certificate trust if unavailable.
+4. Check `GET http://localhost:3000/api/health/ready`. A successful ping returns HTTP 200 and `{"status":"ready","database":"connected"}`. Missing or unresponsive storage returns HTTP 503 and `{"status":"unavailable","database":"disconnected"}`. Check the active cluster, IP access, DNS, credentials, database permissions and certificate trust if unavailable.
 
-Supported modes are development (default), test and production. Invalid settings fail startup. Production also requires a URI, connection, ping and successful index setup before listening. The driver uses a five-second server selection timeout and readiness uses a two-second ping timeout. After disconnection, liveness remains independent. SIGINT and SIGTERM stop HTTP and disconnect Mongoose with a shutdown deadline.
+Supported modes are development (default), test and production. Invalid settings fail startup. Production also requires a valid JWT secret, a URI, connection, ping and successful index setup before listening. The driver uses a five-second server selection timeout and readiness uses a two-second ping timeout. After disconnection, liveness remains independent. SIGINT and SIGTERM stop HTTP and disconnect Mongoose with a shutdown deadline.
 
 ### Separate live verification
 
@@ -272,6 +284,7 @@ Use this only with explicit Atlas test authorization. Generate a new name for ea
 ## Checks
 
 ```sh
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

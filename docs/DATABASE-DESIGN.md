@@ -22,7 +22,7 @@ Each document has an ObjectId `_id` with the standard unique index. All listed f
 
 References do not enforce foreign keys or cascades. Future controllers must check existence and authenticated ownership on every private operation and derive correctness and scores on the server. Progress can be aggregated from owned simulations and attempts without another collection.
 
-PasswordHash, expectedAnswer and explanation are excluded from default queries and removed by document JSON and object transforms. Future student responses must allowlist public fields, including for lean queries. The hash shape check is only a storage constraint. A future authentication service must generate and verify secure hashes. Never accept plaintext into storage.
+`passwordHash`, `expectedAnswer` and `explanation` are excluded from default queries and removed by document JSON and object transforms. Registration stores bcrypt hashes at cost 12. Login explicitly selects the hash for comparison. Responses allowlist id, name and email. Password confirmation stays in the UI. No JWT, plaintext password or session collection is stored. See [authentication](AUTHENTICATION.md). Live persistence checks are deferred to Phase 27.
 
 ## Shared simulation inputs
 

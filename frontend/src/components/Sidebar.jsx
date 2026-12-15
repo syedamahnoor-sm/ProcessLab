@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import AccountLinks from '../auth/AccountLinks.jsx'
 import { practiceModules, simulatorModules } from '../modules.js'
 
 export default function Sidebar({ open, onNavigate }) {
@@ -34,6 +35,7 @@ export default function Sidebar({ open, onNavigate }) {
           </div>
         ))}
       </nav>
+      <AccountLinks onNavigate={onNavigate} />
     </aside>
   )
 }
