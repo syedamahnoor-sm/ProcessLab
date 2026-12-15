@@ -1,4 +1,30 @@
-# ProcessLab Phase 14 QA report
+# ProcessLab core simulator QA
+
+## Phase 20 verification
+
+The five core simulators cover 17 algorithms. Run `node --test "frontend/src/algorithms/*.test.js"` from the repository root. All 183 tests passed, including seven new disk metrics and comparison tests.
+
+### Independent checks
+
+- Disk Scheduling matched independent event types, request IDs, destinations and total travel for 1,000 seeded workloads across five policies (5,000 runs). The reference uses a linear nearest-request search and sorted directional partitions. No discrepancies appeared.
+- The existing 1,000-workload memory suite and 1,000-workload page suite passed again, including the separate 8,192-case Optimal minimum check. The independent safety search agreed on 519 safe and 481 unsafe configurations. These are bounded checks.
+- Rightward C-SCAN reached cylinder 199 after 146 cylinders of movement and wrapped to zero at 345. Six requests were complete at both points. It finished at 37 with 382 cylinders traveled. SSTF used 236 on the rightward example and LOOK used 208 on the leftward example. SSTF and LOOK tied at 90 on the duplicate workload. All policies tied at zero when every request began at the head.
+
+### Browser and integration
+
+Headless Microsoft Edge exercised all 17 algorithms, input errors, reset and example loading, CPU timelines and queues, memory placement, page frames, safe and unsafe resource configurations, partial completion and disk playback. The landing page, dashboard, all simulator routes, mobile navigation, history, unknown URLs, Challenges and Saved Simulations placeholders passed. No console errors appeared in the passing runs.
+
+At 1920, 1440, 1024, 768, 390 and 320 CSS pixels, standard and maximum workloads stayed within the page. Disk checks included both directions, duplicate and adjacent cylinders, boundary and wrap events, and 100 requests over cylinders 0 through 1,000,000. The long trace contained 102 events and 103 snapshots. The active graph row stayed in view. Each displayed disk step was checked against its stored snapshot for the standard traces. Tests covered two through five policies, ties, comparison during playback, input invalidation and reruns.
+
+Instrumented playback checks observed at most one timer and verified cleanup on pause, reset, input changes and navigation. Manual controls, keyboard focus, accessible control names, semantic tables, live region behavior and reduced motion were checked. No dedicated screen reader or physical mobile device was used. Screenshot review prompted alignment of graph endpoints with their axis labels and a common numeric column width so bar lengths share a scale. Scheduling logic was unchanged.
+
+### Reproducibility and limits
+
+A Git archive of the staged application source outside the repository passed frontend and backend lockfile installs, 183 tests, lint, production build and backend syntax checks. Edge verified the clean frontend at localhost port 5190 calling the clean API at 127.0.0.1 port 3090 with matching origin settings. Use a full Windows path for the development server. In this check a shortened temporary path produced a Vite client 404. An earlier export inside an ignored directory also caused lint to skip source files. Both npm audits reported zero vulnerabilities with TLS verification enabled.
+
+These are educational models. Disk distance excludes mechanical timings and dynamic arrivals. Memory uses reusable regions, paging omits hardware costs, and the safety check assumes known claims and hypothetical completion. Database persistence, accounts, saved work, challenges and student progress remain planned.
+
+## Phase 14 QA report (historical)
 
 The stabilization pass covered CPU Scheduling, Memory Allocation and Page Replacement. The six memory and page policies matched the independent traces. No scheduling or allocation policy changed.
 

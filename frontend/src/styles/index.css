@@ -580,7 +580,7 @@ tbody tr:last-child > * { border-bottom: 0; }
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .disk-head { bottom: calc(100% + 4px); }
-.disk-marker, .disk-legend span:last-child::before {
+.disk-marker, .disk-legend span:nth-child(2)::before {
   width: 3px;
   height: 0.9rem;
   background: var(--sage);
@@ -596,3 +596,42 @@ tbody tr:last-child > * { border-bottom: 0; }
 .disk-events td:last-child { min-width: 16rem; }
 .disk-path span { display: inline-block; }
 .disk-order li { flex-wrap: wrap; }
+
+.disk-marker[data-served="all"], .disk-legend span:nth-child(3)::before {
+  width: 4px;
+  background: repeating-linear-gradient(var(--forest) 0 3px, white 3px 5px);
+}
+.disk-legend span:nth-child(3)::before { height: 1rem; }
+.disk-marker[data-served="some"] { background: linear-gradient(var(--forest) 45%, white 45% 55%, var(--sage) 55%); }
+.disk-marker[data-current="true"] { outline: 1px solid var(--warning); }
+.disk-states li { flex-direction: column; gap: 0; background: var(--cream); }
+.disk-states [data-serviced="true"], .disk-events tr:has([aria-current="step"]) { background: var(--tint); }
+.disk-states [aria-current="true"] { box-shadow: inset 0 0 0 2px var(--forest); }
+.disk-sequence { overflow-wrap: anywhere; }
+.disk-graph { margin-top: 1rem; }
+.disk-axis {
+  display: grid;
+  grid-template-columns: 3rem 1fr 1fr 5.5rem;
+  font-size: 0.8rem;
+  margin-top: 1rem;
+}
+.disk-axis span:nth-child(3) { text-align: right; }
+.disk-axis span:last-child { padding-left: 14px; }
+.disk-plot { max-height: 23rem; overflow: auto; padding: 0 5.5rem 0 3rem; background: var(--cream); border-radius: var(--radius); }
+.disk-plot svg { overflow: visible; display: block; }
+.disk-plot text { font-size: 13px; dominant-baseline: middle; fill: var(--muted); }
+.disk-plot [data-active="true"] text { fill: var(--forest); font-weight: 700; }
+.disk-bars li { display: grid; grid-template-columns: 4rem 1fr 7rem; align-items: center; gap: 0.45rem; padding: 0.4rem; font-size: 0.875rem; }
+.disk-bars strong { text-align: right; }
+.disk-bars li > span:nth-child(2) { height: 0.65rem; background: var(--line); }
+.disk-bars li span span { display: block; height: 100%; background: var(--sage); }
+.disk-bars [data-lowest="true"] { background: var(--tint); color: var(--forest); font-weight: 700; }
+.disk-bars [data-lowest="true"] span span { background: var(--forest); }
+@media (prefers-reduced-motion: no-preference) {
+  .disk-head { transition: left 200ms ease; }
+}
+@media (max-width: 38rem) {
+  .disk-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 0.875rem; overflow-wrap: anywhere; }
+  .disk-bars li { grid-template-columns: 1fr auto; }
+  .disk-bars li > span:nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+}

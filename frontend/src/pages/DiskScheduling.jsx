@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { diskExample, diskPreview, initialDiskInputs, usesDirection, validateDiskInputs } from '../algorithms/diskInputs.js'
+import { diskExample, initialDiskInputs, usesDirection, validateDiskInputs } from '../algorithms/diskInputs.js'
 import { simulateDisk } from '../algorithms/diskScheduling.js'
-import DiskResults from '../components/simulation/DiskResults.jsx'
+import DiskPlayback from '../components/simulation/DiskPlayback.jsx'
+import DiskTrack from '../components/simulation/DiskTrack.jsx'
+import DiskComparison from '../components/simulation/DiskComparison.jsx'
 import Button from '../components/Button.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import MetricCard from '../components/simulation/MetricCard.jsx'
-import SimulationControls from '../components/simulation/SimulationControls.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
 import { diskScheduling } from '../modules.js'
 
@@ -20,42 +21,10 @@ const descriptions = {
   LOOK: 'LOOK serves requests in the chosen direction and turns at the furthest pending request, avoiding unnecessary travel to the boundary.',
 }
 
-function TrackPreview({ requests, summary }) {
-  const { head, maximum } = summary
-  if (!requests || head === null) {
-    return <EmptyState message="Enter a valid queue, cylinder range and head position to preview the disk." />
-  }
-
-  const { headPosition, ticks, markers, laneCount } = diskPreview(requests, head, maximum)
-  return (
-    <figure>
-      <figcaption className="disk-legend">
-        <span>Initial head at {head}</span>
-        <span>Initial pending cylinders ({markers.length})</span>
-      </figcaption>
-      <div className="disk-track" style={{ '--lanes': laneCount }}>
-        <span className="disk-head" aria-hidden="true" style={{ left: headPosition + '%' }} />
-        {markers.map(({ cylinder, count, position, lane }) => {
-          const label = 'Cylinder ' + cylinder + ' has ' + count + (count === 1 ? ' request' : ' requests')
-          return <span key={cylinder} className="disk-marker" role="img" aria-label={label}
-            title={label} style={{ left: position + '%', top: lane * 100 / laneCount + '%' }} />
-        })}
-        {ticks.map(({ cylinder, position }) => (
-          <span key={'tick-' + cylinder} className="disk-tick" style={{ left: position + '%' }}>{cylinder}</span>
-        ))}
-      </div>
-      <p className="field-help">Each mark represents one requested cylinder. Nearby marks use separate rows to keep their positions visible.
-        The queue below lists every request in input order.</p>
-      {markers.some(marker => marker.count > 1) && (
-        <p className="field-help mt-2">Repeated cylinders (cylinder &times; requests) {markers.filter(marker => marker.count > 1)
-          .map(marker => marker.cylinder + ' \u00d7 ' + marker.count).join(', ')}</p>
-      )}
-    </figure>
-  )
-}
-
 export default function DiskScheduling() {
   const [config, setConfig] = useState(initialDiskInputs)
+  const [runNumber, setRunNumber] = useState(0)
+  const [workload, setWorkload] = useState(0)
   const [result, setResult] = useState(null)
   const [checked, setChecked] = useState(false)
   const { algorithm, queue, maximum, head, direction } = config
@@ -63,10 +32,11 @@ export default function DiskScheduling() {
   const { errors, summary, requests, valid } = validateDiskInputs(config)
 
   function update(field, value) {
-    replace({ ...config, [field]: value })
+    replace({ ...config, [field]: value }, field !== 'algorithm')
   }
 
-  function replace(next) {
+  function replace(next, changed = true) {
+    if (changed) setWorkload(number => number + 1)
     setResult(null)
     setConfig(next)
     setChecked(false)
@@ -81,9 +51,11 @@ export default function DiskScheduling() {
           Disk scheduling chooses the order for servicing pending requests. Less head movement can reduce mechanical seeking overhead.
         </PageHeader>
       </div>
+      <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
       <form className="simulation-stack" noValidate onSubmit={event => {
         event.preventDefault()
         setChecked(true)
+        setRunNumber(number => number + 1)
         setResult(valid ? simulateDisk(config) : null)
       }}>
         <SimulationPanel title="Configuration"
@@ -126,7 +98,7 @@ export default function DiskScheduling() {
       </form>
       <div className="simulation-stack mt-5">
         <SimulationPanel title="Static disk preview">
-          <TrackPreview requests={requests} summary={summary} />
+          <DiskTrack requests={requests} head={summary.head} maximum={summary.maximum} />
           <h3 className="font-semibold mt-4 mb-2">Original pending requests</h3>
           {requests ? (
             <ol className="disk-queue">
@@ -151,18 +123,14 @@ export default function DiskScheduling() {
             <MetricCard label="Above head" value={summary.above} />
           </dl>
         </SimulationPanel>
-        {result ? <DiskResults result={result} /> : (
+        {result ? <DiskPlayback key={runNumber} result={result} /> : (
           <SimulationPanel title="Servicing order">
-            <EmptyState message="Run simulation to see the servicing order, head path, movement events and final metrics." />
+            <EmptyState message="Run simulation to explore head movement, play each event and inspect final metrics." />
           </SimulationPanel>
         )}
-        <SimulationPanel title="Head movement and playback"
-          description="Phase 20 will add an animated head movement graph, playback speed controls, progressive request servicing and step metrics.">
-          <SimulationControls disabled />
-        </SimulationPanel>
-        <SimulationPanel title="Algorithm comparison">
-          <EmptyState message="Algorithm comparison is planned for Phase 20." />
-        </SimulationPanel>
+        <div className="min-w-0" id="algorithm-comparison">
+          <DiskComparison key={workload} config={config} onCheck={() => setChecked(true)} />
+        </div>
       </div>
     </div>
   )

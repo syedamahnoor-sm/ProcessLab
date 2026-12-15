@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling runs five algorithms locally and displays servicing order, movement events and final metrics. All 17 proposed algorithms are implemented. Interactive disk visualization, playback and comparison remain pending.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Persistence, accounts, saved simulations, challenges and progress tracking remain planned.
 
 ## Frontend routes
 
@@ -151,7 +151,7 @@ Configure a single mechanical disk head on a fixed range of cylinders. All reque
 
 ### Run a disk schedule
 
-**Run simulation** validates the configuration and calculates the servicing order, head path, event table and final metrics. Editing any input clears the previous result. The static preview always describes the starting queue. Interactive visualization, playback and comparison are planned for Phase 20.
+**Run simulation** validates the configuration and calculates the servicing order, head path, event table and final metrics. Editing any input clears the previous result. The static preview always describes the starting queue. The live disk track shows pending and serviced locations, including split markers where duplicate requests have different states. The original queue retains all request IDs. The progressive servicing sequence lists completed requests only.
 
 Service every request exactly once. A request at the current head costs zero movement. Stop immediately after the last request. Total movement sums absolute changes between consecutive head positions. Divide by request count for average movement.
 
@@ -179,11 +179,23 @@ For the example queue starting at 53, the table gives total cylinders, average c
 | C-SCAN | 382 | 47.75 | 37 | 386 | 48.25 | 65 |
 | LOOK | 299 | 37.375 | 14 | 208 | 26 | 183 |
 
+### Inspect and compare movement
+
+Use **Play**, **Pause**, **Previous step** and **Next step** at 0.5x, 1x or 2x. Choose a snapshot or select a movement history event to pause and jump directly to it. **Reset playback** returns to the initial head while retaining the run. **Replay** starts over at completion.
+
+The graph places cylinders horizontally and event numbers vertically. Each zero-distance service has a separate row. Squares identify boundaries and dashed segments show circular wraps. The graph grows as you advance and scrolls within its panel. Event spacing conveys order, independent of elapsed time.
+
+Completion is serviced requests divided by total requests, expressed as a percentage. Current average movement divides cumulative travel, including boundaries and wraps, by requests completed so far. It is unavailable before the first service. The final order, movement totals and average stay fixed while exploring the trace.
+
+Compare two to five algorithms on the same queue, starting position, range and direction. Lower movement means less travel on that workload. Ties use full precision. The example favors SSTF moving right and LOOK moving left. With head 50, maximum 99 and queue `50 50 20 80 50` moving right, SSTF and LOOK tie at 90 cylinders. If all requests start at the head, every algorithm ties at zero.
+
+Switching the main policy or rerunning preserves a valid comparison. Workload edits, example loading and input reset clear both outputs.
+
 ## Automated tests
 
-Run `node --test frontend/src/algorithms/diskInputs.test.js frontend/src/algorithms/diskScheduling.test.js` from the repository root to check disk inputs, preview calculations, reference traces and 1,000 seeded workloads across all five policies.
+Run `node --test frontend/src/algorithms/diskInputs.test.js frontend/src/algorithms/diskScheduling.test.js frontend/src/algorithms/diskMetrics.test.js` from the repository root to check disk inputs, preview calculations, reference traces and 1,000 seeded workloads across all five policies.
 
-Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js frontend/src/algorithms/deadlockMetrics.test.js`. See the [Phase 14 QA report](docs/QA-REPORT.md) for the earlier stabilization checks.
+Run all simulator, input, metrics and independent regression tests from the repository root. For Deadlock Avoidance validation, traces and the bounded exhaustive search, run `node --test frontend/src/algorithms/deadlockInputs.test.js frontend/src/algorithms/bankersAlgorithm.test.js frontend/src/algorithms/deadlockMetrics.test.js`. See the [core simulator QA report](docs/QA-REPORT.md) for Phase 20 verification and earlier stabilization checks.
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js"
@@ -197,7 +209,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Memory Allocation Simulator | Complete. First Fit, Best Fit and Worst Fit with visualization, playback, metrics and comparison | Syeda Addus Nizami |
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
-| Disk Scheduling Simulator | Five policies and calculated results available. Interactive playback and comparison pending | Iraj Dilawar |
+| Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
 | User Accounts and Saved Simulations | Planned. Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
@@ -206,7 +218,7 @@ Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend inte
 
 ## Stack and structure
 
-The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. MongoDB with Mongoose, Recharts and custom CSS visualizations are planned for later phases. The project uses plain JavaScript, Git, GitHub, and the Node.js built-in test runner.
+The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. The backend uses Node.js and Express. Visualizations use SVG and CSS. MongoDB with Mongoose is planned for later phases. The project uses plain JavaScript, Git, GitHub, and the Node.js built-in test runner.
 
 - `frontend/src/` contains routes, pages, shared components, styles, simulator algorithms and their tests.
 - `backend/` contains the Express health server and `.env.example`.

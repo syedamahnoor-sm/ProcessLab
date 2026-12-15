@@ -3,7 +3,7 @@ import ResultsTable from './ResultsTable.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
 
 const columns = [
-  { key: 'id', label: 'Event' },
+  { key: 'link', label: 'Event' },
   { key: 'type', label: 'Operation' },
   { key: 'request', label: 'Request' },
   { key: 'previous', label: 'From' },
@@ -16,15 +16,20 @@ const columns = [
 
 const labels = { service: 'Service', boundary: 'Physical boundary', wrap: 'Circular wrap' }
 
-export default function DiskResults({ result }) {
+export default function DiskResults({ result, step, onSelect }) {
   const rows = result.events.map(event => ({
-    ...event, id: event.number, type: labels[event.type], request: event.requestId ?? 'None',
+    ...event, id: event.number,
+    link: <button type="button" className="text-link" onClick={() => onSelect(event.number)}
+      aria-current={step === event.number ? 'step' : undefined}>
+      {step === event.number ? 'Current ' : 'View '}{event.number}
+    </button>,
+    type: labels[event.type], request: event.requestId ?? 'None',
     direction: event.direction ?? 'Stationary',
   }))
 
   return (
     <>
-      <SimulationPanel title={result.algorithm + ' servicing order'} description={result.explanation}>
+      <SimulationPanel title={result.algorithm + ' final servicing order'} description={result.explanation}>
         <ol className="disk-queue disk-order">
           {result.serviceOrder.map((request, index) => (
             <li key={request.id}><strong>{index + 1}. {request.id}</strong> {request.cylinder}</li>
@@ -38,9 +43,10 @@ export default function DiskResults({ result }) {
           ))}
         </p>
       </SimulationPanel>
-      <SimulationPanel title="Final movement summary"
+      <SimulationPanel title={result.algorithm + ' final movement summary'}
         description="Distances count cylinders, not milliseconds. Average movement divides total travel by the original request count.">
-        <dl className="simulation-metrics">
+        <dl className="simulation-metrics disk-final">
+          <MetricCard label="Initial head" value={result.initialHead} />
           <MetricCard label="Total movement" value={result.totalMovement} unit="cylinders" />
           <MetricCard label="Average per request" value={Number(result.averageMovement.toFixed(3))} unit="cylinders" />
           <MetricCard label="Final head" value={result.finalHead} />
@@ -55,7 +61,7 @@ export default function DiskResults({ result }) {
             <MetricCard label="Sweep reversals" value={result.reversals} />}
         </dl>
       </SimulationPanel>
-      <SimulationPanel title="Movement events" description="Scroll sideways for each decision. A stationary service completes a request with zero travel.">
+      <SimulationPanel title="Movement events" description="Select an event to pause and inspect it. Scroll sideways for each decision. A stationary service completes a request with zero travel.">
         <div className="disk-events">
           <ResultsTable caption="Disk movements and request services in cylinders" columns={columns} rows={rows} />
         </div>
