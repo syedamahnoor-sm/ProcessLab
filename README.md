@@ -321,3 +321,5 @@ npm --prefix backend run validate:challenges
 npm --prefix frontend audit
 npm --prefix backend audit
 ```
+
+For live Atlas results, disposable database safety and restart evidence, see the [Phase 27 integration report](docs/INTEGRATION-REPORT.md).

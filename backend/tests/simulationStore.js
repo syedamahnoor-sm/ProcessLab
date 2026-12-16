@@ -43,7 +43,9 @@ export function simulationStore() {
       if (!row) return null
       const doc = SavedSimulation.hydrate(row)
       doc.save = () => {
-        if (doc.$where?.userId !== filter.userId) throw Error('Unscoped write')
+        if (!row.userId.equals(filter.userId) ||
+            !(doc.$where?.userId instanceof row.userId.constructor) ||
+            !row.userId.equals(doc.$where.userId)) throw Error('Unscoped write')
         return persist(doc)
       }
       return doc

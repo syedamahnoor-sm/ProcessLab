@@ -54,3 +54,5 @@ The challenge catalog uses the `challenges` collection. The 51 curated records c
 | sequence | ordered array of 1-100 such identifiers or integers from 0 to 1,000,000 |
 
 The attempt schema validates representation only. Authentication and saved simulations use private APIs. Challenge questions are public read-only content; answer grading, attempts and progress are introduced in later phases.
+
+For live Atlas results, disposable database safety and restart evidence, see the [Phase 27 integration report](INTEGRATION-REPORT.md).

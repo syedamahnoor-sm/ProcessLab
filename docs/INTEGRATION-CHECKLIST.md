@@ -1,6 +1,6 @@
 # Phase 27 integration readiness checklist
 
-These are preparation steps for Phase 27. They have not been executed against Atlas in Phase 26.
+Use this checklist when configuring a new environment or repeating live verification. See the [Phase 27 integration report](INTEGRATION-REPORT.md) for observed results, cleanup and remaining deployment checks.
 
 1. Use the existing Atlas cluster. Authorize the current development public IP in Atlas Network Access. Grant an application database user the least privileges needed for `processlab`; do not use unrestricted public IP access as the default.
 2. Keep credentials only in ignored `backend/.env`. Use `backend/.env.example` for names: `PORT=3000`, `NODE_ENV`, `CLIENT_ORIGIN=http://localhost:5173`, `MONGODB_URI`, `MONGODB_TEST_URI`, `JWT_SECRET`, and `JWT_EXPIRES_IN=24h`. The application URI should target `processlab`. Generate a fresh JWT secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`; do not commit it.

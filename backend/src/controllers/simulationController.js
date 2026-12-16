@@ -64,7 +64,8 @@ export function simulationController(records) {
       doc.markModified('algorithm')
       doc.markModified('configuration')
     }
-    doc.$where = { userId: req.user.id }
+    // Document.save() passes $where through without query casting.
+    doc.$where = { userId: doc.userId }
     try {
       await doc.save()
     } catch (error) {

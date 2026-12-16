@@ -82,3 +82,5 @@ npm --prefix backend run validate:challenges
 ```
 
 Smoke-test your route, keyboard controls, and narrow layouts. Verify shared navigation and an existing simulator if you change shared code. Start from current `main`, work on a short-lived branch for your assigned change, and open a focused pull request with the checks you ran. Keep local environment values and review screenshots outside commits. Coordinate changes to shared files with the team.
+
+For live Atlas results, disposable database safety and restart evidence, see the [Phase 27 integration report](INTEGRATION-REPORT.md).
