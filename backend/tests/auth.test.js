@@ -61,7 +61,8 @@ async function fixture(t, settings = auth) {
 }
 
 test('secret format, production requirements, secure cookie policy and bounded lifetime', () => {
-  const production = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://localhost/processlab' }
+  const production = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://localhost/processlab',
+    CLIENT_ORIGIN: 'https://example.org' }
   assert.throws(() => readEnv(production))
   for (const key of ['invalid', 'x'.repeat(64), secret.slice(2)]) assert.throws(() => readEnv({ JWT_SECRET: key }))
   for (const time of ['0h', '25h', '1d', '3600']) assert.throws(() => readEnv({ JWT_EXPIRES_IN: time }))

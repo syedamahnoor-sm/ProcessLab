@@ -40,6 +40,9 @@ export function readEnv(env = process.env) {
   const origins = (env.CLIENT_ORIGIN ?? env.FRONTEND_ORIGIN ?? 'http://localhost:5173')
     .split(',').map(value => origin(value.trim()))
   if (mode === 'production' && !uri) throw new Error('MONGODB_URI is required in production.')
+  if (mode === 'production' && (!env.CLIENT_ORIGIN || origins.some(value => !value.startsWith('https://')))) {
+    throw new Error('CLIENT_ORIGIN must explicitly list HTTPS origins in production.')
+  }
   if (uri) databaseName(uri)
   const key = env.JWT_SECRET ?? ''
   if ((mode === 'production' || key) && !/^[0-9a-f]{64}$/i.test(key)) {

@@ -19,27 +19,34 @@ export async function startServer(config, database = createDatabase(config.uri, 
   if (!connected) console.warn(config.uri ? 'MongoDB unavailable. Check access and index permissions.' : 'MongoDB not configured.')
 
   const app = createApp({ origins: config.origins, auth: config.auth, database })
-  const server = app.listen(config.port, '127.0.0.1')
+  const host = config.mode === 'production' ? '0.0.0.0' : '127.0.0.1'
+  const listenerTimeout = new AbortController()
+  const deadline = setTimeout(() => listenerTimeout.abort(), 5000)
   try {
-    await new Promise((resolve, reject) => {
-      server.once('listening', resolve)
-      server.once('error', reject)
+    const server = await new Promise((resolve, reject) => {
+      const listener = app.listen({ port: config.port, host, signal: listenerTimeout.signal }, error => {
+        if (error) reject(error)
+        else resolve(listener)
+      })
+      listenerTimeout.signal.addEventListener('abort', () => reject(new Error('HTTP listener timed out.')), { once: true })
     })
+    return { server, close: () => closeServer(server, database) }
   } catch {
     await database.disconnect()
     throw new Error('HTTP listener failed.')
+  } finally {
+    clearTimeout(deadline)
   }
+}
 
-  async function close() {
-    const deadline = setTimeout(() => server.closeAllConnections(), 5000)
-    try {
-      await new Promise(resolve => server.close(resolve))
-      await database.disconnect()
-    } finally {
-      clearTimeout(deadline)
-    }
+async function closeServer(server, database) {
+  const deadline = setTimeout(() => server.closeAllConnections(), 5000)
+  try {
+    await new Promise(resolve => server.close(resolve))
+    await database.disconnect()
+  } finally {
+    clearTimeout(deadline)
   }
-  return { server, close }
 }
 
 async function main() {
@@ -54,7 +61,11 @@ async function main() {
   mongoose.connection.on('connected', () => console.log('MongoDB connected.'))
   mongoose.connection.on('disconnected', () => console.warn('MongoDB disconnected.'))
   mongoose.connection.on('error', () => console.error('MongoDB connection error.'))
-  const { close } = await startServer(config)
+  const startupDeadline = setTimeout(() => {
+    console.error('Startup timed out. Check database connectivity and API port.')
+    process.exit(1)
+  }, 45000)
+  const { close } = await startServer(config).finally(() => clearTimeout(startupDeadline))
   console.log('ProcessLab API listening on port ' + config.port)
   let closing = false
   async function shutdown() {

@@ -156,3 +156,13 @@ An isolated clean copy outside the lint-ignored repository tree passed frontend 
 ## Phase 27 full-stack verification
 
 The Atlas suite passed against an authorized disposable database. The isolated browser run verified account and saved data, challenge history and progress across backend restart. The database-independent baseline is 218 frontend and 49 backend tests. Scope, cleanup and verification limits are documented in the [integration report](INTEGRATION-REPORT.md).
+
+## Phase 28A engineering baseline
+
+The engineering review used the Phase 27 Atlas evidence at `3369bcfe0c20b0a7b13047ffddae06ac793a6a0a` for database writes. Phase 28A did not repeat live write verification. All five simulator modules, all 17 algorithm configuration round trips, the 51-question bank, evaluator checks, account, saved library, attempt history and progress regressions passed. The final totals are 218 frontend and 50 backend tests. The new production test covers required HTTPS configuration, public binding, trusted Origin enforcement and secure host-only cookie clearing.
+
+The isolated credential-free build used both lockfiles and the populated offline npm cache. Challenge validation, lint, backend syntax and the production build passed. The build includes 493.11 kB main JavaScript (148.49 kB gzip) and 13.34 kB dashboard JavaScript (3.77 kB gzip). JavaScript asset inspection found no configured secrets, localhost API fallback or private challenge data markers. Both dependency audits returned zero known vulnerabilities. The Vercel output manifest was generated locally with a synthetic Render origin.
+
+Headless Edge exercised the local production build through a same-origin preview proxy. It covered the public entry points, five example runs, step navigation, direct routes and refresh, browser Back and Forward, authentication forms, protected redirects, unavailable catalog state, and the not-found route. Visible keyboard skip navigation and CPU workspace overflow at 1920, 1440, 1024, 768, 390 and 320 px were checked. This was representative coverage. The full accessibility and viewport-by-route matrices, real hosting proxies and unrestricted production traffic were outside these checks.
+
+The deployment plan uses Vercel for the static frontend and Render for the long-running Express API. See the [deployment guide](DEPLOYMENT.md), [API reference](API.md) and [UI redesign handoff](UI-REDESIGN-HANDOFF.md). Preserve this engineering baseline on main for the separate redesign branch.

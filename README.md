@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode has a curated 51-question catalog, server-side evaluation, educational feedback and private attempt history. The student dashboard derives progress from active challenges and owned attempts. Live Atlas progress verification remains deferred to Phase 27.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Phase 27 verified live Atlas integration. Saved simulations and personal history are implemented. Challenge Mode has a curated 51-question catalog, server-side evaluation, educational feedback and private attempt history. The student dashboard derives progress from active challenges and owned attempts. Phase 27 verified live progress aggregation.
 
 ## Frontend routes
 
@@ -203,11 +203,11 @@ Questions use numerical, multiple-choice, ordered-sequence or safe/unsafe inputs
 
 The read-only public API is `GET /api/challenges` and `GET /api/challenges/:id`. List filters are `search`, `module`, `algorithm`, `difficulty`, `sort`, `page` and `limit`; sort is `catalog`, `title` or `points`, with a 12 item default and 50 item maximum. Responses explicitly omit expected answers, explanations and evaluator metadata. The UI reports actual database counts only when the API responds. Without MongoDB it shows an unavailable state rather than mock questions.
 
-`npm --prefix backend run validate:challenges` validates the 51 source records and their configurations without connecting to a database. To explicitly seed a configured application database, run `npm --prefix backend run seed:challenges`; the command is idempotent and does not delete unrelated challenges or attempts. It was not run for this phase. Live Atlas seed and persistence tests remain deferred to Phase 27.
+`npm --prefix backend run validate:challenges` validates the 51 source records and their configurations without connecting to a database. To explicitly seed a configured application database, run `npm --prefix backend run seed:challenges`; the command is idempotent and does not delete unrelated challenges or attempts. Phase 27 verified seeding and persistence against Atlas.
 
 Authenticated students can submit answers and view calculated feedback, recent attempts, personal best scores and complete attempt history. Guests can browse and draft answers. The server grades numerical answers at the stated decimal precision, choices by stable option ID, ordered sequences by the documented identity/order rules and safe/unsafe classifications. It replays any submitted Banker safe sequence so alternative valid sequences receive full credit. Valid attempts are persisted before feedback is returned. A UUIDv4 submission ID makes uncertain retries safe; a new Try Again uses a new ID. Public challenge responses still omit answers and explanations. When MongoDB is unavailable, submissions and history report unavailability without fake scores.
 
-The private APIs are `POST` and `GET /api/challenges/:id/attempts`, `GET /api/challenges/progress`, `GET /api/attempts` and `GET /api/attempts/:id`. They require a verified account; the mutation also requires a trusted Origin. See [Challenge Mode design and catalog](docs/CHALLENGE-MODE.md) and [evaluation and attempt API contracts](docs/CHALLENGE-EVALUATION.md). Atlas-backed seeding and persistence verification remain deferred to Phase 27.
+The private APIs are `POST` and `GET /api/challenges/:id/attempts`, `GET /api/challenges/progress`, `GET /api/attempts` and `GET /api/attempts/:id`. They require a verified account; the mutation also requires a trusted Origin. See [Challenge Mode design and catalog](docs/CHALLENGE-MODE.md) and [evaluation and attempt API contracts](docs/CHALLENGE-EVALUATION.md). Phase 27 verified Atlas-backed seeding and persistence.
 
 ## Student progress dashboard
 
@@ -236,13 +236,13 @@ node --test "frontend/src/algorithms/*.test.js"
 | Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Public curated question bank, authenticated grading, feedback and attempt history | Kaneez Fatima |
 | User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
-| Student Progress Dashboard | Implemented. Current-catalog completion, lifetime accuracy, activity and recommendations; live Atlas verification deferred | Kaneez Fatima |
+| Student Progress Dashboard | Implemented. Current-catalog completion, lifetime accuracy, activity and recommendations verified against Atlas | Kaneez Fatima |
 
 Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend integration. Kaneez Fatima also handles the backend API. All members share testing, debugging, documentation and the final presentation.
 
 ## Stack and structure
 
-The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. Visualizations use SVG and CSS. The Node.js backend uses Express, Helmet, restricted CORS and Mongoose for MongoDB Atlas. All simulation work stays in the browser. The backend foundation includes schemas and readiness checks. Live Atlas verification is pending manual configuration.
+The frontend uses React with JSX, Vite, React Router, HTML, CSS, Tailwind CSS and native Fetch. Visualizations use SVG and CSS. The Node.js backend uses Express, Helmet, restricted CORS and Mongoose for MongoDB Atlas. All simulation work stays in the browser. The backend foundation includes schemas and readiness checks. Phase 27 verified Atlas integration using an authorized disposable database.
 
 - `frontend/src/` contains routes, pages, shared components, styles, simulator algorithms and their tests.
 - `backend/server.js` loads validated settings, connects to Atlas and manages HTTP startup and shutdown. Importing `backend/src/app.js` creates no listener or connection. See [Database design](docs/DATABASE-DESIGN.md) for models and input contracts.
@@ -275,15 +275,15 @@ Use the same hostname for the browser and API, by default `http://localhost:5173
 
 Express supports `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout`. Registration uses asynchronous bcrypt at cost 12. Registration and login issue an HttpOnly SameSite=Lax cookie with a signed HS256 JWT. React Context restores sessions using credentialed Fetch. Sign out clears the cookie. A copied token can still work until expiry. Each IP gets 10 signup requests and 10 failed login attempts per 15 minutes in separate in-memory counters.
 
-Development works without a local environment file. Without MongoDB or a signing key, registration and login return 503. For Phase 27, generate a private key locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Set `JWT_SECRET` to its 64 hexadecimal digits in `backend/.env`. Keep it private. `JWT_EXPIRES_IN` accepts 1h through 24h and defaults to 24h. See [authentication details](docs/AUTHENTICATION.md).
+Development works without a local environment file. Without MongoDB or a signing key, registration and login return 503. To configure authentication, generate a private key locally with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Set `JWT_SECRET` to its 64 hexadecimal digits in `backend/.env`. Keep it private. `JWT_EXPIRES_IN` accepts 1h through 24h and defaults to 24h. See [authentication details](docs/AUTHENTICATION.md).
 
 ## Saved simulations and personal history
 
 All five simulators support explicit saves before or during execution. The dashboard shows the three most recently updated records. Search the private library by title, filter by simulator or algorithm and sort by date or title. Pages contain 12 records by default. Opening a record restores validated version 1 inputs for local execution. Update edits the original, while save as new creates another record. Cards support rename and confirmed deletion. Only explicit saves appear in history.
 
-The authenticated API supports POST and GET at `/api/simulations` and GET, PATCH and DELETE at `/api/simulations/:id`. Queries and writes are scoped to the authenticated student. No results, snapshots or tokens are stored in the record. Unavailable database services leave guest simulations operational. See [the API and storage guide](docs/SAVED-SIMULATIONS.md) for the contracts, ownership and testing. Live database-backed ownership and persistence checks are deferred to Phase 27.
+The authenticated API supports POST and GET at `/api/simulations` and GET, PATCH and DELETE at `/api/simulations/:id`. Queries and writes are scoped to the authenticated student. No results, snapshots or tokens are stored in the record. Unavailable database services leave guest simulations operational. See [the API and storage guide](docs/SAVED-SIMULATIONS.md) for the contracts, ownership and testing. Phase 27 verified live ownership and persistence.
 
-## Atlas setup deferred to Phase 27
+## MongoDB Atlas setup
 
 The API indicator checks liveness only. Without a URI, development starts without attempting a connection. A failed initial connection also leaves development HTTP available. Fix access and restart after an initial failure. All simulators work offline from MongoDB.
 
@@ -323,3 +323,5 @@ npm --prefix backend audit
 ```
 
 For live Atlas results, disposable database safety and restart evidence, see the [Phase 27 integration report](docs/INTEGRATION-REPORT.md).
+
+For release preparation see the [deployment guide](docs/DEPLOYMENT.md), [API reference](docs/API.md), and [UI redesign handoff](docs/UI-REDESIGN-HANDOFF.md). The deployment configuration is prepared for Phase 28D.

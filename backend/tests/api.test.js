@@ -16,9 +16,33 @@ test('development defaults and explicit production origins and URI formats', () 
     auth: { secret: null, seconds: 86400, secure: false } })
   for (const uri of ['mongodb://localhost/processlab', 'mongodb+srv://cluster.example.net/processlab?retryWrites=true&w=majority']) {
     const settings = readEnv({ NODE_ENV: 'production', JWT_SECRET: randomBytes(32).toString('hex'),
-      CLIENT_ORIGIN: origin + ',https://example.org', MONGODB_URI: uri })
-    assert.deepEqual(settings.origins, [origin, 'https://example.org'])
+      CLIENT_ORIGIN: 'https://example.org,https://preview.example.org', MONGODB_URI: uri })
+    assert.deepEqual(settings.origins, ['https://example.org', 'https://preview.example.org'])
   }
+})
+
+test('production rejects development origins and emits a host-only secure logout cookie', async t => {
+  const env = { NODE_ENV: 'production', MONGODB_URI: 'mongodb://localhost/processlab',
+    JWT_SECRET: randomBytes(32).toString('hex') }
+  assert.throws(() => readEnv(env), /HTTPS origins/)
+  assert.throws(() => readEnv({ ...env, CLIENT_ORIGIN: origin }), /HTTPS origins/)
+  const settings = readEnv({ ...env, CLIENT_ORIGIN: 'https://example.org' })
+  const database = { connect: async () => true, disconnect: async () => {} }
+  const { server, close } = await startServer({ ...settings, port: 0 }, database)
+  t.after(close)
+  assert.equal(server.address().address, '0.0.0.0')
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/auth/logout'
+  const accepted = await fetch(url, { method: 'POST', headers: { origin: settings.origins[0] } })
+  assert.equal(accepted.status, 200)
+  const cookie = accepted.headers.get('set-cookie')
+  assert.match(cookie, /; Secure/)
+  assert.match(cookie, /; HttpOnly/)
+  assert.match(cookie, /; SameSite=Lax/)
+  assert.match(cookie, /; Path=\//)
+  assert.doesNotMatch(cookie, /; Domain=/i)
+  const rejected = await fetch(url, { method: 'POST', headers: { origin } })
+  assert.equal(rejected.status, 403)
+  assert.equal(rejected.headers.get('set-cookie'), null)
 })
 
 test('unsafe settings fail with sanitized messages', () => {

@@ -7,9 +7,8 @@ import AppLayout from './components/AppLayout.jsx'
 import AuthProvider from './auth/AuthProvider.jsx'
 import AuthPage from './auth/AuthPage.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
-import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling, practiceModules } from './modules.js'
+import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling } from './modules.js'
 import Landing from './pages/Landing.jsx'
-import ModulePage from './pages/ModulePage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import CpuScheduling from './pages/CpuScheduling.jsx'
 import MemoryAllocation from './pages/MemoryAllocation.jsx'
@@ -55,11 +54,7 @@ function AppRoutes() {
         <Route path={pageReplacement.path} element={<SavedWorkspace page={PageReplacement} />} />
         <Route path={deadlockAvoidance.path} element={<SavedWorkspace page={DeadlockAvoidance} />} />
         <Route path={diskScheduling.path} element={<SavedWorkspace page={DiskScheduling} />} />
-        {practiceModules.filter(module => module.path !== '/challenges').map((module) => (
-          <Route path={module.path} key={module.path} element={module.path === '/saved-simulations'
-            ? <ProtectedRoute><Library /></ProtectedRoute>
-            : <ModulePage module={module} />} />
-        ))}
+        <Route path="/saved-simulations" element={<ProtectedRoute><Library /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

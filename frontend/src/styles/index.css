@@ -311,7 +311,6 @@ tbody tr:last-child > * { border-bottom: 0; }
 .module-page { max-width: 55rem; }
 .app-layout .page-header h1 { max-width: 24ch; }
 .app-layout .page-header p { max-width: 65ch; }
-.module-placeholder { border-top: 3px solid var(--sage); }
 .algorithm-list { list-style: disc; padding-inline-start: 1.3rem; margin-top: 0.5rem; }
 
 @media (max-width: 54rem) {

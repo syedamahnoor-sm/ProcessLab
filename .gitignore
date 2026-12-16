@@ -170,3 +170,4 @@ tmp/
 temp/
 build/
 /AGENTS.md
+.vercel/
