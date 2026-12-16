@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
 import Button from '../components/Button.jsx'
@@ -10,6 +10,8 @@ import { formatAnswer } from './format.js'
 import { labels } from './presentation.js'
 
 function AttemptHistory() {
+  const [searchParams] = useSearchParams()
+  const selectedAttempt = searchParams.get('attempt')
   const { user, expire } = useAuth()
   const userId = user?.id
   const [filters, setFilters] = useState({ module: '', correct: '', challengeId: '', page: 1, limit: 12 })
@@ -17,6 +19,18 @@ function AttemptHistory() {
   const [feedback, setFeedback] = useState(null)
   const [retry, setRetry] = useState(0)
   const [feedbackError, setFeedbackError] = useState('')
+  useEffect(() => {
+    if (!userId || !selectedAttempt) return
+    const controller = new AbortController()
+    getAttempt(selectedAttempt, controller.signal).then(item => {
+      if (!controller.signal.aborted) setFeedback(item)
+    }).catch(cause => {
+      if (controller.signal.aborted) return
+      if (cause.status === 401) expire(userId)
+      setFeedbackError(cause.message)
+    })
+    return () => controller.abort()
+  }, [selectedAttempt, userId, expire])
   useEffect(() => {
     if (!userId) return
     const controller = new AbortController()

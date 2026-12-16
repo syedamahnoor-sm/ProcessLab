@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
 import Button from '../components/Button.jsx'
@@ -10,7 +10,10 @@ import { algorithmNames, icons, labels } from './presentation.js'
 import './challenges.css'
 
 export default function ChallengeLibrary() {
-  const [filters, setFilters] = useState({ search: '', module: '', algorithm: '', difficulty: '', sort: 'catalog', page: 1, limit: 12 })
+  const [searchParams] = useSearchParams()
+  const [filters, setFilters] = useState(() => ({ search: '',
+    module: simulatorModules.some(item => item.path.endsWith('/' + searchParams.get('module'))) ? searchParams.get('module') : '',
+    algorithm: '', difficulty: '', sort: 'catalog', page: 1, limit: 12 }))
   const [data, setData] = useState(null)
   const [state, setState] = useState('loading')
   const [error, setError] = useState('')

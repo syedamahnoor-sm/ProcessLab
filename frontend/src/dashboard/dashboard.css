@@ -1,0 +1,18 @@
+.student-progress { display: grid; gap: 2rem; min-width: 0; }
+.student-stat-grid, .student-module-grid, .student-recommendations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.student-stat-grid .card { display: grid; gap: .25rem; }
+.student-stat-grid strong { font-size: clamp(1.3rem, 3vw, 1.9rem); color: var(--forest); overflow-wrap: anywhere; }
+.student-stat-grid small, .student-activity-list small { color: var(--muted); }
+.student-module-icon { display: inline-block; width: fit-content; padding: .15rem .45rem; border-radius: .35rem; background: var(--tint); color: var(--forest); font-size: .75rem; font-weight: 800; }
+.student-progress-track { height: .8rem; background: var(--tint); border: 1px solid var(--line); border-radius: 2rem; overflow: hidden; }
+.student-progress-track span, .student-performance-bar span { display: block; height: 100%; background: var(--sage); }
+.student-two-column { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.student-level-list { display: grid; gap: 1rem; }
+.student-level-list > div { display: grid; gap: .3rem; }
+.student-level-list span { font-size: .92rem; }
+.student-performance-bar { height: 1.4rem; background: #e7d9c5; border-radius: .45rem; overflow: hidden; }
+.student-activity-list { display: grid; gap: .8rem; padding-left: 1.4rem; }
+.student-activity-list li { overflow-wrap: anywhere; }
+.student-activity-list li > * { display: block; }
+.student-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
+@media (prefers-reduced-motion: no-preference) { .student-progress-track span, .student-performance-bar span { transition: width 180ms ease; } }

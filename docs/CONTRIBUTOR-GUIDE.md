@@ -66,11 +66,14 @@ Keep expected answers, explanations and evaluator metadata in `backend/src/data/
 
 ## Validate and contribute
 
+The student dashboard derives current-catalog and lifetime statistics in `backend/src/services/studentProgress.js`; it never stores a progress document. Keep attempt queries scoped to `req.user.id`, aggregate counts and best scores in MongoDB, and bound activity reads. `GET /api/progress/dashboard` exposes allowlisted private data only. Keep the five simulator links available to guests and during progress outages. See [student progress](STUDENT-PROGRESS.md) and the [Phase 27 checklist](INTEGRATION-CHECKLIST.md).
+
 Install from the lockfiles and start both projects using the [README](../README.md). From the repository root, run:
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js"
 node --test "frontend/src/challenges/*.test.js"
+node --test "frontend/src/dashboard/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

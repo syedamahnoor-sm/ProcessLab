@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode has a curated 51-question catalog, server-side evaluation, educational feedback and private attempt history. Full student progress analytics remain Phase 26 work.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode has a curated 51-question catalog, server-side evaluation, educational feedback and private attempt history. The student dashboard derives progress from active challenges and owned attempts. Live Atlas progress verification remains deferred to Phase 27.
 
 ## Frontend routes
 
@@ -199,7 +199,7 @@ Switching the main policy or rerunning preserves a valid comparison. Workload ed
 
 Challenge Mode contains 51 curated questions: one Easy, Medium and Hard question for each of the 17 supported algorithms. The bank spans CPU Scheduling (15), Memory Allocation (9), Page Replacement (9), Deadlock Avoidance (3) and Disk Scheduling (15). Correct answers earn the full 10, 20 or 30 points by difficulty; incorrect valid answers earn zero. There is no partial or negative marking. The catalog offers 1,020 possible points, but repeated correct attempts do not raise a challenge's best score above its maximum.
 
-Questions use numerical, multiple-choice, ordered-sequence or safe/unsafe inputs. CPU metrics specify rounding and time units. Disk movement uses cylinders and includes physical boundary/wrap travel under the existing simulator conventions. An unsafe Banker state does not prove an actual deadlock, and more than one safe sequence may be valid. Inputs are displayed without derived results. The client validates answer shape but does not grade, submit or persist drafts.
+Questions use numerical, multiple-choice, ordered-sequence or safe/unsafe inputs. CPU metrics specify rounding and time units. Disk movement uses cylinders and includes physical boundary/wrap travel under the existing simulator conventions. An unsafe Banker state does not prove an actual deadlock, and more than one safe sequence may be valid. Inputs are displayed without derived results. The client validates answer shape but does not grade or persist drafts. Authenticated answers are submitted for server grading and attempt persistence.
 
 The read-only public API is `GET /api/challenges` and `GET /api/challenges/:id`. List filters are `search`, `module`, `algorithm`, `difficulty`, `sort`, `page` and `limit`; sort is `catalog`, `title` or `points`, with a 12 item default and 50 item maximum. Responses explicitly omit expected answers, explanations and evaluator metadata. The UI reports actual database counts only when the API responds. Without MongoDB it shows an unavailable state rather than mock questions.
 
@@ -208,6 +208,12 @@ The read-only public API is `GET /api/challenges` and `GET /api/challenges/:id`.
 Authenticated students can submit answers and view calculated feedback, recent attempts, personal best scores and complete attempt history. Guests can browse and draft answers. The server grades numerical answers at the stated decimal precision, choices by stable option ID, ordered sequences by the documented identity/order rules and safe/unsafe classifications. It replays any submitted Banker safe sequence so alternative valid sequences receive full credit. Valid attempts are persisted before feedback is returned. A UUIDv4 submission ID makes uncertain retries safe; a new Try Again uses a new ID. Public challenge responses still omit answers and explanations. When MongoDB is unavailable, submissions and history report unavailability without fake scores.
 
 The private APIs are `POST` and `GET /api/challenges/:id/attempts`, `GET /api/challenges/progress`, `GET /api/attempts` and `GET /api/attempts/:id`. They require a verified account; the mutation also requires a trusted Origin. See [Challenge Mode design and catalog](docs/CHALLENGE-MODE.md) and [evaluation and attempt API contracts](docs/CHALLENGE-EVALUATION.md). Atlas-backed seeding and persistence verification remain deferred to Phase 27.
+
+## Student progress dashboard
+
+The existing `/dashboard` remains public. Guests can reach all simulators and public challenges; signed-in students also see personal progress. `GET /api/progress/dashboard` requires a verified account and responsive database and returns private, non-cacheable `overview`, `modules`, `difficulties`, `recentActivity`, `recentSavedSimulations` and `recommendations`. The service derives results from active challenges, owned attempts and owned saved simulations. It does not store a separate score or progress document.
+
+Current-catalog completion is solved active challenges divided by active challenges. Earned points sum one best persisted score per active challenge, capped at that challenge's current maximum. Lifetime attempts and accuracy include historical attempts for inactive challenges; accuracy is unavailable before any attempt, while completion is unavailable for an empty active catalog. Five module sections and Easy/Medium/Hard sections use the current catalog for available and solved counts. The activity feed combines recent attempts and explicitly saved simulations. Rule-based recommendations favor unfinished modules with lower completion, then easier unsolved questions; they do not infer ability. The dashboard refreshes on return or by request and preserves simulator links during an outage. See [student progress calculations](docs/STUDENT-PROGRESS.md) and the [Phase 27 checklist](docs/INTEGRATION-CHECKLIST.md).
 
 ## Automated tests
 
@@ -230,7 +236,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
 | Interactive Learning and Challenge Mode | Public curated question bank, authenticated grading, feedback and attempt history | Kaneez Fatima |
 | User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
-| Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
+| Student Progress Dashboard | Implemented. Current-catalog completion, lifetime accuracy, activity and recommendations; live Atlas verification deferred | Kaneez Fatima |
 
 Syeda Mahnoor also handles UI/UX, reusable frontend components and frontend integration. Kaneez Fatima also handles the backend API. All members share testing, debugging, documentation and the final presentation.
 
@@ -306,7 +312,7 @@ Use this only with explicit Atlas test authorization. Generate a new name for ea
 ## Checks
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js" "frontend/src/challenges/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js" "frontend/src/challenges/*.test.js" "frontend/src/dashboard/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

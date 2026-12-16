@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { createBrowserRouter, RouterProvider, Route, Routes, useLocation } from 'react-router'
 import SavedWorkspace from './saved/SavedWorkspace.jsx'
 import Library from './saved/Library.jsx'
@@ -9,7 +9,6 @@ import AuthPage from './auth/AuthPage.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling, practiceModules } from './modules.js'
 import Landing from './pages/Landing.jsx'
-import Dashboard from './pages/Dashboard.jsx'
 import ModulePage from './pages/ModulePage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import CpuScheduling from './pages/CpuScheduling.jsx'
@@ -20,6 +19,8 @@ import DiskScheduling from './pages/DiskScheduling.jsx'
 import ChallengeLibrary from './challenges/ChallengeLibrary.jsx'
 import ChallengeRoute from './challenges/ChallengeWorkspace.jsx'
 import AttemptHistory from './challenges/AttemptHistory.jsx'
+
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
 
 function AppRoutes() {
   const { pathname, hash } = useLocation()
@@ -45,7 +46,7 @@ function AppRoutes() {
       <Route path="/login" element={<AuthPage key="login" />} />
       <Route path="/register" element={<AuthPage key="register" register />} />
       <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<Suspense fallback={<p role="status">Loading workspace…</p>}><Dashboard /></Suspense>} />
         <Route path="/challenges" element={<ChallengeLibrary />} />
         <Route path="/challenges/history" element={<ProtectedRoute><AttemptHistory /></ProtectedRoute>} />
         <Route path="/challenges/:id" element={<ChallengeRoute />} />

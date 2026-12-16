@@ -6,6 +6,7 @@ import { authRoutes } from './routes/authRoutes.js'
 import { simulationRoutes } from './routes/simulationRoutes.js'
 import { challengeRoutes } from './routes/challengeRoutes.js'
 import { attemptRoutes } from './routes/attemptRoutes.js'
+import { progressRoutes } from './routes/progressRoutes.js'
 import { healthRoutes } from './routes/healthRoutes.js'
 import { errorHandler, notFound } from './middleware/errorHandler.js'
 
@@ -20,6 +21,7 @@ export function createApp({ origins = [], database = { ready: async () => false 
   app.use('/api/simulations', simulationRoutes({ origins, database, auth, users, records }))
   app.use('/api/challenges', challengeRoutes({ origins, database, auth, users, records: challenges, attempts }))
   app.use('/api/attempts', attemptRoutes({ database, auth, users, challenges, attempts }))
+  app.use('/api/progress', progressRoutes({ database, auth, users, challenges, attempts, records }))
   app.use(notFound)
   app.use(errorHandler)
   return app

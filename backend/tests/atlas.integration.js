@@ -200,6 +200,72 @@ async function verifyChallengeAttempts(database) {
   }
 }
 
+async function verifyStudentProgress(database) {
+  const origin = 'http://localhost:5173'
+  const auth = { secret: randomBytes(32), seconds: 3600, secure: false }
+  const server = createApp({ origins: [origin], database, auth }).listen(0, '127.0.0.1')
+  const users = []
+  const submissions = []
+  const savedIds = []
+  const challenge = await Challenge.findOne({ challengeId: 'cpu-fcfs-easy' }).select('+expectedAnswer')
+  try {
+    await new Promise(resolve => server.once('listening', resolve))
+    const base = `http://127.0.0.1:${server.address().port}/api`
+    async function call(method, path, body, cookie = '') {
+      const response = await fetch(base + path, { method,
+        headers: { origin, cookie, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body) })
+      return { status: response.status, value: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] }
+    }
+    const cookies = []
+    for (let i = 0; i < 2; i++) {
+      const response = await call('POST', '/auth/register', { name: 'Disposable Progress Student',
+        email: randomUUID() + '@example.invalid', password: randomUUID() })
+      assert.equal(response.status, 201)
+      users.push(new mongoose.Types.ObjectId(response.value.user.id))
+      cookies.push(response.cookie)
+    }
+    const newStudent = await call('GET', '/progress/dashboard', undefined, cookies[1])
+    assert.equal(newStudent.status, 200)
+    assert.equal(newStudent.value.overview.availableChallenges, 51)
+    assert.equal(newStudent.value.overview.accuracyPercentage, null)
+    for (const value of [challenge.expectedAnswer, challenge.expectedAnswer, challenge.expectedAnswer + 1]) {
+      const submissionId = randomUUID(); submissions.push(submissionId)
+      assert.equal((await call('POST', `/challenges/${challenge.challengeId}/attempts`,
+        { answer: { type: 'number', value }, submissionId }, cookies[0])).status, 201)
+    }
+    const saved = await call('POST', '/simulations', examples[0], cookies[0])
+    assert.equal(saved.status, 201)
+    savedIds.push(saved.value.simulation.id)
+    const progress = await call('GET', '/progress/dashboard', undefined, cookies[0])
+    assert.equal(progress.status, 200)
+    assert.equal(progress.value.overview.availableChallenges, 51)
+    assert.equal(progress.value.overview.availablePoints, 1020)
+    assert.equal(progress.value.overview.solvedChallenges, 1)
+    assert.equal(progress.value.overview.earnedPoints, 10)
+    assert.equal(progress.value.overview.totalAttempts, 3)
+    assert.equal(progress.value.overview.correctAttempts, 2)
+    assert.equal(progress.value.overview.incorrectAttempts, 1)
+    assert.equal(progress.value.modules[0].earnedPoints, 10)
+    assert.equal(progress.value.difficulties[0].solvedChallenges, 1)
+    assert.ok(progress.value.recentActivity.some(row => row.type === 'simulation'))
+    assert.equal(progress.value.recentSavedSimulations[0].id, saved.value.simulation.id)
+    assert.equal((await call('GET', '/progress/dashboard', undefined, cookies[1])).value.overview.totalAttempts, 0)
+    await Challenge.updateOne({ _id: challenge._id }, { isActive: false })
+    const inactive = await call('GET', '/progress/dashboard', undefined, cookies[0])
+    assert.equal(inactive.value.overview.availableChallenges, 50)
+    assert.equal(inactive.value.overview.solvedChallenges, 0)
+    assert.equal(inactive.value.overview.earnedPoints, 0)
+    assert.equal(inactive.value.overview.totalAttempts, 3)
+  } finally {
+    await Challenge.updateOne({ _id: challenge._id }, { isActive: true })
+    await new Promise(resolve => server.close(resolve))
+    await ChallengeAttempt.deleteMany({ userId: { $in: users }, submissionId: { $in: submissions } })
+    await SavedSimulation.deleteMany({ _id: { $in: savedIds }, userId: users[0] })
+    await User.deleteMany({ _id: { $in: users } })
+  }
+}
+
 test('live Atlas persistence in a dedicated empty database', {
   skip: uri ? false : 'Live testing is unconfigured. Set MONGODB_TEST_URI for a new authorized test database.',
 }, async () => {
@@ -245,6 +311,8 @@ test('live Atlas persistence in a dedicated empty database', {
     await verifyChallengeCatalog(createDatabase(uri))
     stage = 'authenticated challenge attempts, idempotency and ownership'
     await verifyChallengeAttempts(createDatabase(uri))
+    stage = 'student progress aggregation and cross-account isolation'
+    await verifyStudentProgress(createDatabase(uri))
     stage = 'user validation, default projection and unique email'
     const data = { name: 'Test Student', email: randomUUID() + '@example.invalid', passwordHash: '$2b$12$' + 'x'.repeat(53) }
     const user = await insert(User, data)
