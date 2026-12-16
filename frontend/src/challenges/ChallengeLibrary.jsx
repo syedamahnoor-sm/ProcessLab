@@ -4,7 +4,8 @@ import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
 import Button from '../components/Button.jsx'
 import { simulatorModules } from '../modules.js'
-import { listChallenges } from './api.js'
+import { listChallenges, listCatalogProgress } from './api.js'
+import { useAuth } from '../auth/useAuth.js'
 import { algorithmNames, icons, labels } from './presentation.js'
 import './challenges.css'
 
@@ -14,6 +15,9 @@ export default function ChallengeLibrary() {
   const [state, setState] = useState('loading')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const { user, expire } = useAuth()
+  const userId = user?.id
+  const [personal, setPersonal] = useState(null)
   useEffect(() => {
     const controller = new AbortController()
     const timer = setTimeout(() => {
@@ -27,6 +31,22 @@ export default function ChallengeLibrary() {
     return () => { clearTimeout(timer); controller.abort() }
   }, [filters, retry])
 
+  const ids = state === 'ready' ? data.challenges.map(row => row.id) : []
+  const idsKey = ids.join(',')
+  const progressKey = userId + ':' + idsKey
+  useEffect(() => {
+    if (!userId || !idsKey) return
+    const controller = new AbortController()
+    listCatalogProgress(idsKey.split(','), controller.signal).then(progress => {
+      if (!controller.signal.aborted) setPersonal({ key: progressKey, progress })
+    }).catch(cause => {
+      if (controller.signal.aborted) return
+      if (cause.status === 401) expire(userId)
+      setPersonal({ key: progressKey, error: cause.message })
+    })
+    return () => controller.abort()
+  }, [progressKey, idsKey, userId, expire])
+
   function update(key, value) {
     setFilters(current => ({ ...current, [key]: value, page: 1,
       ...(key === 'module' ? { algorithm: '' } : {}) }))
@@ -34,7 +54,8 @@ export default function ChallengeLibrary() {
 
   const selectedAlgorithms = filters.module ? algorithmNames[filters.module] ?? [] : []
   return <div className="challenge-page">
-    <PageHeader title="Challenge Mode">Practice operating system decisions using the same conventions as the simulators. Browse questions freely; answer evaluation and saved attempts will be added in a later phase.</PageHeader>
+    <PageHeader title="Challenge Mode">Practice operating system decisions using the same conventions as the simulators. Sign in to submit answers and keep your attempt history.</PageHeader>
+    {user && <Link className="text-link" to="/challenges/history">View my attempt history</Link>}
     <section className="challenge-filters" aria-label="Challenge search and filters">
       <label>Search challenges<input value={filters.search} onChange={event => update('search', event.target.value)} maxLength={120} placeholder="Search by title" /></label>
       <label>Simulator<select value={filters.module} onChange={event => update('module', event.target.value)}><option value="">All simulators</option>{simulatorModules.map(item => <option key={item.path} value={item.path.split('/').at(-1)}>{item.title}</option>)}</select></label>
@@ -47,11 +68,13 @@ export default function ChallengeLibrary() {
     {state === 'ready' && <>
       <p className="challenge-count" role="status">{data.pagination.total} {data.pagination.total === 1 ? 'challenge' : 'challenges'} available</p>
       <p className="challenge-coverage">Active catalog coverage: {data.coverage.map(item => `${labels[item.module]} (${item.count})`).join(' · ')}</p>
+      {user && personal?.key === progressKey && personal.error && <p role="status">Personal completion is temporarily unavailable. {personal.error}</p>}
       {!data.challenges.length ? <Card title={filters.search || filters.module || filters.difficulty ? 'No matching challenges' : 'No challenges available'}><p>The catalog has no questions for these filters yet. Try changing a filter.</p></Card> :
         <div className="challenge-cards">{data.challenges.map(challenge => <Card key={challenge.id} title={challenge.title} className="challenge-card">
           <span className="challenge-module-icon" aria-hidden="true">{icons[challenge.module]}</span>
           <p>{labels[challenge.module]} · {challenge.algorithm}</p>
           <div className="challenge-badges"><span>{challenge.difficulty[0].toUpperCase() + challenge.difficulty.slice(1)}</span><span>{challenge.points} available points</span><span>{challenge.answerType === 'number' ? 'Number' : challenge.answerType === 'option' ? 'Multiple choice' : challenge.answerType === 'sequence' ? 'Ordered sequence' : 'Safe / unsafe'}</span></div>
+          {user && personal?.key === progressKey && personal.progress?.[challenge.id] && <p className="challenge-personal-state">{personal.progress[challenge.id].solved ? 'Solved' : personal.progress[challenge.id].attemptCount ? 'Attempted' : 'Not attempted'} · Best {personal.progress[challenge.id].bestScore}/{challenge.points} points</p>}
           <Link className="text-link" to={'/challenges/' + encodeURIComponent(challenge.id)}>Open challenge</Link>
         </Card>)}</div>}
       {data.pagination.totalPages > 1 && <nav className="challenge-pagination" aria-label="Challenge pages">

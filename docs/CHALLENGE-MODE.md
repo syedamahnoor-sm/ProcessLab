@@ -1,6 +1,6 @@
 # Challenge Mode
 
-Phase 24 provides public browsing and question workspaces. It does not grade, award points, save drafts, create attempts or show solutions. Draft answers live only in React state and disappear when leaving the question. The interface says this before students use the format-check button.
+Phase 24 established the public catalog and question workspaces. Phase 25 adds authenticated grading, feedback and persisted attempt history. Guest drafts live only in React state and disappear when leaving the question. See [Challenge evaluation](CHALLENGE-EVALUATION.md) for submission, scoring and history contracts.
 
 ## Catalog
 
@@ -92,7 +92,7 @@ The example count illustrates a successfully seeded catalog; it is not a bundled
 
 `GET /api/challenges/:id` returns `challenge` with the list fields plus `question`, validated normalized `configuration`, public answer `options`, `sequenceLength`, `allowRepeated` and `numericPrecision` where applicable. It never returns `expectedAnswer`, `explanation`, objective/evaluator metadata or a correctness flag. Inactive and missing slugs return 404; malformed slugs and filters return 400. Responses use explicit allowlists and `Cache-Control: no-store`.
 
-There are no public write routes. Unknown POST/PATCH/DELETE requests do not mutate the bank. Attempts are not accepted in Phase 24.
+There are no public catalog mutation routes. Authenticated attempt submission is handled by the separate protected `/api/challenges/:id/attempts` route; it does not modify questions. See [evaluation and history](CHALLENGE-EVALUATION.md).
 
 ## Answer forms and verification conventions
 
@@ -129,6 +129,6 @@ The command validates the whole bank first, matches by stable ID, inserts missin
 
 The dedicated `npm --prefix backend run test:integration` suite is prepared to use only the separately named `processlab_test_<16 hex>` database from `MONGODB_TEST_URI`. It requires an empty, authorized disposable test database and verifies idempotent seed behavior, browse/filter/page/detail behavior, private-field exclusion and cleanup. It is intentionally unexecuted until Phase 27.
 
-## Phase 25 boundary
+## Phase 25 evaluation
 
-Phase 25 can add authenticated answer submission using the existing ChallengeAttempt model. The server must fetch an active challenge including private fields, validate the submitted answer against that challenge's public constraints, compute correctness and points on the server, and persist the attempt for `req.user.id`. The client must never provide correctness, score, owner, maxScore or expected answers. Numeric comparison should use the stored precision (allow a clearly documented floating tolerance only if necessary). For safe sequences use the private replay mode. Keep answers and explanations hidden until the selected feedback policy permits release. Repeated attempts are allowed by the existing non-unique attempt indexes; attempt policy remains a Phase 25 product decision.
+The evaluator now fetches an active challenge with private answer fields, validates the submitted answer against its public constraints, calculates correctness and points on the server, and persists the attempt for `req.user.id`. The client cannot set correctness, score, owner, maxScore or expected answers. Numeric comparison uses the stored precision. Safe sequences use the private resource-replay mode. Feedback is returned after a successful write or through the student's own historical attempt. Repeated valid attempts are allowed; a separate unique per-user submission ID prevents accidental duplicate writes. See [Challenge evaluation](CHALLENGE-EVALUATION.md).

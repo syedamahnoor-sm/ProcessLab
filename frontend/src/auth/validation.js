@@ -6,7 +6,9 @@ export function destination(path) {
     const prefix = item.path + '?saved='
     if (path === item.path || (path.startsWith(prefix) && /^[a-f0-9]{24}$/i.test(path.slice(prefix.length)))) return path
   }
-  return path === '/saved-simulations' ? path : '/dashboard'
+  if (path === '/saved-simulations' || path === '/challenges/history' || path === '/challenges') return path
+  if (/^\/challenges\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) && path.length <= 92) return path
+  return '/dashboard'
 }
 
 export function validateForm(fields, register) {

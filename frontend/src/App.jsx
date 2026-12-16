@@ -19,6 +19,7 @@ import DeadlockAvoidance from './pages/DeadlockAvoidance.jsx'
 import DiskScheduling from './pages/DiskScheduling.jsx'
 import ChallengeLibrary from './challenges/ChallengeLibrary.jsx'
 import ChallengeRoute from './challenges/ChallengeWorkspace.jsx'
+import AttemptHistory from './challenges/AttemptHistory.jsx'
 
 function AppRoutes() {
   const { pathname, hash } = useLocation()
@@ -46,6 +47,7 @@ function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/challenges" element={<ChallengeLibrary />} />
+        <Route path="/challenges/history" element={<ProtectedRoute><AttemptHistory /></ProtectedRoute>} />
         <Route path="/challenges/:id" element={<ChallengeRoute />} />
         <Route path={cpuScheduling.path} element={<SavedWorkspace page={CpuScheduling} />} />
         <Route path={memoryAllocation.path} element={<SavedWorkspace page={MemoryAllocation} />} />

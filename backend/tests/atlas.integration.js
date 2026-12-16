@@ -12,6 +12,7 @@ import Challenge from '../src/models/Challenge.js'
 import ChallengeAttempt from '../src/models/ChallengeAttempt.js'
 import { challengeBank } from '../src/data/challengeBank.js'
 import { seedChallenges } from '../scripts/seedChallenges.js'
+import { challengeRevision } from '../src/utils/challengeEvaluation.js'
 import { examples } from './fixtures.js'
 
 const uri = process.env.MONGODB_TEST_URI
@@ -139,6 +140,66 @@ async function verifyChallengeCatalog(database) {
   }
 }
 
+async function verifyChallengeAttempts(database) {
+  const origin = 'http://localhost:5173'
+  const auth = { secret: randomBytes(32), seconds: 3600, secure: false }
+  const server = createApp({ origins: [origin], database, auth }).listen(0, '127.0.0.1')
+  const users = []
+  const submissions = []
+  try {
+    await new Promise(resolve => server.once('listening', resolve))
+    const base = 'http://127.0.0.1:' + server.address().port + '/api'
+    async function call(method, path, body, cookie = '') {
+      const response = await fetch(base + path, { method,
+        headers: { origin, cookie, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body) })
+      return { status: response.status, body: await response.json(), cookie: response.headers.get('set-cookie')?.split(';')[0] }
+    }
+    const sessions = []
+    for (let i = 0; i < 2; i++) {
+      const registered = await call('POST', '/auth/register', { name: 'Disposable Student',
+        email: randomUUID() + '@example.invalid', password: randomUUID() })
+      assert.equal(registered.status, 201)
+      users.push(new mongoose.Types.ObjectId(registered.body.user.id))
+      sessions.push(registered.cookie)
+    }
+    const challenge = await Challenge.findOne({ challengeId: 'cpu-fcfs-easy' }).select('+expectedAnswer +explanation +objective +sequenceMode')
+    assert.equal(challengeRevision(challenge).length, 64)
+    const firstId = randomUUID(); submissions.push(firstId)
+    const payload = { answer: { type: 'number', value: challenge.expectedAnswer }, submissionId: firstId }
+    const simultaneous = await Promise.all([
+      call('POST', '/challenges/cpu-fcfs-easy/attempts', payload, sessions[0]),
+      call('POST', '/challenges/cpu-fcfs-easy/attempts', payload, sessions[0]),
+    ])
+    assert.deepEqual(simultaneous.map(row => row.status).sort(), [200, 201])
+    assert.equal(simultaneous[0].body.attempt.id, simultaneous[1].body.attempt.id)
+    assert.equal((await ChallengeAttempt.countDocuments({ userId: users[0], submissionId: firstId })), 1)
+    const stored = await ChallengeAttempt.findOne({ userId: users[0], submissionId: firstId })
+    assert.equal(stored.score, challenge.points)
+    assert.equal(stored.revision, challengeRevision(challenge))
+    assert.ok(stored.feedbackSnapshot.steps.length)
+    const wrongId = randomUUID(); submissions.push(wrongId)
+    const wrong = await call('POST', '/challenges/cpu-fcfs-easy/attempts',
+      { answer: { type: 'number', value: challenge.expectedAnswer + 1 }, submissionId: wrongId }, sessions[0])
+    assert.equal(wrong.status, 201)
+    assert.equal(wrong.body.attempt.score, 0)
+    assert.equal(wrong.body.progress.bestScore, challenge.points)
+    assert.equal((await call('GET', '/attempts/' + stored.id, undefined, sessions[1])).status, 404)
+    assert.equal((await call('GET', '/attempts', undefined, sessions[1])).body.pagination.total, 0)
+    const own = await call('GET', '/attempts/' + stored.id, undefined, sessions[0])
+    assert.equal(own.body.attempt.feedback.correctAnswer, challenge.expectedAnswer)
+    await Challenge.updateOne({ _id: challenge._id }, { isActive: false })
+    assert.equal((await call('GET', '/challenges/cpu-fcfs-easy')).status, 404)
+    assert.equal((await call('GET', '/attempts/' + stored.id, undefined, sessions[0])).status, 200)
+    await Challenge.updateOne({ _id: challenge._id }, { isActive: true })
+  } finally {
+    await new Promise(resolve => server.close(resolve))
+    await ChallengeAttempt.deleteMany({ userId: { $in: users }, submissionId: { $in: submissions } })
+    await User.deleteMany({ _id: { $in: users } })
+    await Challenge.updateOne({ challengeId: 'cpu-fcfs-easy' }, { isActive: true })
+  }
+}
+
 test('live Atlas persistence in a dedicated empty database', {
   skip: uri ? false : 'Live testing is unconfigured. Set MONGODB_TEST_URI for a new authorized test database.',
 }, async () => {
@@ -182,6 +243,8 @@ test('live Atlas persistence in a dedicated empty database', {
     assert.equal(firstSeed.inserted, 51)
     assert.equal(secondSeed.unchanged, 51)
     await verifyChallengeCatalog(createDatabase(uri))
+    stage = 'authenticated challenge attempts, idempotency and ownership'
+    await verifyChallengeAttempts(createDatabase(uri))
     stage = 'user validation, default projection and unique email'
     const data = { name: 'Test Student', email: randomUUID() + '@example.invalid', passwordHash: '$2b$12$' + 'x'.repeat(53) }
     const user = await insert(User, data)

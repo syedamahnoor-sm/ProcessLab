@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
 import Button from '../components/Button.jsx'
-import { getChallenge } from './api.js'
+import { getChallenge, getAttempt, listChallengeAttempts, newSubmissionId, submitAttempt } from './api.js'
+import { useAuth } from '../auth/useAuth.js'
+import ChallengeFeedback from './ChallengeFeedback.jsx'
+import { formatAnswer } from './format.js'
 import { challengeSequenceChoices, validateChallengeAnswer } from './validation.js'
 import { labels } from './presentation.js'
 
@@ -28,7 +31,7 @@ function Configuration({ challenge }) {
 
 function AnswerInput({ challenge, value, onChange, invalid }) {
   const errorId = 'answer-guidance'
-  if (challenge.answerType === 'number') return <label className="challenge-answer-field">Your numerical answer<input type="text" inputMode="decimal" value={value} onChange={event => onChange(event.target.value)} aria-describedby={errorId} aria-invalid={invalid} /><small id={errorId}>Use standard decimal notation. {challenge.numericPrecision === 0 ? 'Enter a whole number.' : challenge.numericPrecision != null ? `Round to no more than ${challenge.numericPrecision} decimal places.` : 'Enter a number.'}</small></label>
+  if (challenge.answerType === 'number') return <label className="challenge-answer-field">Your numerical answer<input id="challenge-answer-input" type="text" inputMode="decimal" value={value} onChange={event => onChange(event.target.value)} aria-describedby={`${errorId}${invalid ? ' challenge-answer-error' : ''}`} aria-invalid={invalid} /><small id={errorId}>Use standard decimal notation. {challenge.numericPrecision === 0 ? 'Enter a whole number.' : challenge.numericPrecision != null ? `Round to no more than ${challenge.numericPrecision} decimal places.` : 'Enter a number.'}</small></label>
   if (challenge.answerType === 'option') return <fieldset className="challenge-answer-field"><legend>Choose one answer</legend>{challenge.options.map(option => <label className="challenge-option" key={option.id}><input type="radio" name="challenge-option" value={option.id} checked={value === option.id} onChange={() => onChange(option.id)} />{option.label}</label>)}</fieldset>
   if (challenge.answerType === 'safety') return <fieldset className="challenge-answer-field"><legend>Classify this configuration</legend>{[['safe', 'Safe — all processes can hypothetically complete'], ['unsafe', 'Unsafe — no complete safe sequence is guaranteed']].map(([id, label]) => <label className="challenge-option" key={id}><input type="radio" name="challenge-safety" checked={value === id} onChange={() => onChange(id)} />{label}</label>)}</fieldset>
   const selected = Array.isArray(value) ? value : []
@@ -38,25 +41,81 @@ function AnswerInput({ challenge, value, onChange, invalid }) {
 }
 
 function ChallengeWorkspace({ id }) {
+  const { user, isLoading, expire } = useAuth()
+  const userId = user?.id
   const [load, setLoad] = useState(null)
   const [answer, setAnswer] = useState('')
   const [message, setMessage] = useState('')
   const [answerError, setAnswerError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [submitting, setSubmitting] = useState(false)
+  const [feedback, setFeedback] = useState(null)
+  const [recent, setRecent] = useState(null)
+  const [guestPrompt, setGuestPrompt] = useState(false)
+  const submission = useRef(null)
+  const inFlight = useRef(false)
   useEffect(() => {
     const controller = new AbortController()
     getChallenge(id, controller.signal).then(challenge => setLoad({ status: 'ready', challenge }))
       .catch(cause => { if (!controller.signal.aborted) setLoad({ status: 'error', error: cause.message }) })
     return () => controller.abort()
   }, [id, retry])
+  useEffect(() => {
+    if (!userId) return
+    const controller = new AbortController()
+    listChallengeAttempts(id, { limit: 5 }, controller.signal).then(data => {
+      if (!controller.signal.aborted) setRecent({ owner: userId, data })
+    }).catch(cause => {
+      if (controller.signal.aborted) return
+      if (cause.status === 401) expire(userId)
+      setRecent({ owner: userId, error: cause.message })
+    })
+    return () => controller.abort()
+  }, [id, userId, expire, retry])
   const challenge = load?.status === 'ready' ? load.challenge : null
   const state = load?.status ?? 'loading'
   const validation = useMemo(() => validateChallengeAnswer(challenge, answer), [challenge, answer])
-  function checkAnswer(event) {
+  const personal = recent?.owner === user?.id ? recent : null
+  async function checkAnswer(event) {
     event.preventDefault()
+    if (inFlight.current) return
     if (!validation.valid) { setAnswerError(validation.error); setMessage(''); return }
     setAnswerError('')
-    setMessage('Your answer is structurally valid. Evaluation and attempt saving are not enabled yet; your answer has not been graded or stored.')
+    if (!user) { setGuestPrompt(true); return }
+    const serialized = JSON.stringify(validation.answer)
+    if (!submission.current || submission.current.answer !== serialized) submission.current = { id: newSubmissionId(), answer: serialized }
+    inFlight.current = true
+    setSubmitting(true)
+    setMessage('')
+    try {
+      const result = await submitAttempt(id, validation.answer, submission.current.id)
+      setFeedback({ attempt: result.attempt, feedback: result.feedback })
+      setRecent(current => current?.owner === user.id ? { owner: user.id, data: {
+        ...current.data, progress: result.progress,
+        attempts: [result.attempt, ...(current.data?.attempts ?? []).filter(item => item.id !== result.attempt.id)].slice(0, 5),
+      } } : { owner: user.id, data: { attempts: [result.attempt], progress: result.progress } })
+      requestAnimationFrame(() => document.getElementById('challenge-feedback-status')?.focus())
+    } catch (cause) {
+      if (cause.status === 401) expire(user.id)
+      if (cause.status === 409) submission.current = null
+      setMessage(cause.message + (cause.status === 0 || cause.status === 503 ? ' Retry to confirm this same submission.' : ''))
+    } finally { inFlight.current = false; setSubmitting(false) }
+  }
+  function tryAgain() {
+    setFeedback(null); setAnswer(challenge.answerType === 'sequence' ? [] : ''); setMessage('')
+    setAnswerError(''); setGuestPrompt(false); submission.current = null
+    requestAnimationFrame(() => document.getElementById('challenge-answer-input')?.focus())
+  }
+  async function viewFeedback(attemptId) {
+    try {
+      const item = await getAttempt(attemptId)
+      setFeedback({ attempt: item, feedback: item.feedback })
+      setMessage('')
+      requestAnimationFrame(() => document.getElementById('challenge-feedback-status')?.focus())
+    } catch (cause) {
+      if (cause.status === 401 && user) expire(user.id)
+      setMessage(cause.message)
+    }
   }
   return <div className="challenge-page">
     <Link className="text-link" to="/challenges">← Back to Challenges</Link>
@@ -66,18 +125,24 @@ function ChallengeWorkspace({ id }) {
       <PageHeader title={challenge.title}>{labels[challenge.module]} · {challenge.algorithm} · {challenge.difficulty} · {challenge.points} available points</PageHeader>
       <Card title="Problem" className="challenge-workspace-card"><p className="challenge-question">{challenge.question}</p></Card>
       <Card title="Given information" className="challenge-workspace-card"><Configuration challenge={challenge} /></Card>
-      <Card title="Your answer" className="challenge-workspace-card"><form onSubmit={checkAnswer} noValidate>
-        <AnswerInput challenge={challenge} value={answer} invalid={Boolean(answerError)} onChange={value => { setAnswer(value); setAnswerError(''); setMessage('') }} />
-        {answerError && <p className="field-error" role="alert">{answerError}</p>}
-        <div className="challenge-answer-actions"><Button type="submit">Check answer format</Button><Button className="button-secondary" onClick={() => { setAnswer(challenge.answerType === 'sequence' ? [] : ''); setAnswerError(''); setMessage('') }}>Clear answer</Button></div>
-        {message && <p role="status" className="challenge-evaluation-notice">{message}</p>}
-        <p className="challenge-phase-note">Answer evaluation, correctness feedback, scoring and attempt history are planned for a later phase. No answer is submitted or saved here.</p>
-      </form></Card>
+      {user && personal?.data?.progress && <Card title="Your progress"><p>{personal.data.progress.solved ? 'Solved' : personal.data.progress.attemptCount ? 'Attempted' : 'Not attempted'} · {personal.data.progress.attemptCount} attempts · {personal.data.progress.correctCount} correct · best {personal.data.progress.bestScore}/{challenge.points} points</p></Card>}
+      {user && personal?.error && <p role="status">Personal attempts are temporarily unavailable. {personal.error}</p>}
+      {!feedback && <Card title="Your answer" className="challenge-workspace-card"><form onSubmit={checkAnswer} noValidate>
+        <AnswerInput challenge={challenge} value={answer} invalid={Boolean(answerError)} onChange={value => { setAnswer(value); setAnswerError(''); setMessage(''); submission.current = null }} />
+        {answerError && <p className="field-error" role="alert" id="challenge-answer-error">{answerError}</p>}
+        <div className="challenge-answer-actions"><Button type="submit" disabled={submitting || isLoading}>{submitting ? 'Submitting…' : 'Submit Answer'}</Button><Button className="button-secondary" disabled={submitting} onClick={() => { setAnswer(challenge.answerType === 'sequence' ? [] : ''); setAnswerError(''); setMessage(''); submission.current = null }}>Clear answer</Button></div>
+        {submitting && <p role="status">Saving and evaluating your answer…</p>}
+        {guestPrompt && <div className="challenge-phase-note" role="status"><p>Sign in to submit and save your attempt. Your draft stays here until you leave this page; navigating to sign in may discard it.</p><div className="challenge-answer-actions"><Button to="/login" state={{ from: `/challenges/${id}` }}>Sign In</Button><Button to="/register" state={{ from: `/challenges/${id}` }} className="button-secondary">Create Account</Button><Button className="button-secondary" onClick={() => setGuestPrompt(false)}>Dismiss</Button></div></div>}
+      </form></Card>}
+      {feedback && <ChallengeFeedback attempt={feedback.attempt} feedback={feedback.feedback} onRetry={tryAgain} onClose={() => setFeedback(null)} />}
+      {message && <p role="alert" className="challenge-evaluation-notice">{message}</p>}
+      {user && personal?.data?.attempts?.length > 0 && <Card title="Recent attempts"><div className="table-scroll" role="region" tabIndex={0} aria-label="Recent challenge attempts"><table><caption>Recent challenge attempts</caption><thead><tr><th scope="col">When</th><th scope="col">Answer</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Feedback</th></tr></thead><tbody>{personal.data.attempts.map(item => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleString()}</td><td>{formatAnswer(item.submittedAnswer)}</td><td>{item.isCorrect ? 'Correct' : 'Incorrect'}</td><td>{item.score}/{item.maxScore}</td><td><Button className="button-secondary" onClick={() => viewFeedback(item.id)}>View Feedback</Button></td></tr>)}</tbody></table></div><Link className="text-link" to="/challenges/history">Complete attempt history</Link></Card>}
     </>}
   </div>
 }
 
 export default function ChallengeRoute() {
   const { id } = useParams()
-  return <ChallengeWorkspace key={id} id={id} />
+  const { user } = useAuth()
+  return <ChallengeWorkspace key={`${id}:${user?.id ?? 'guest'}`} id={id} />
 }

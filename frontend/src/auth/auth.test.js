@@ -17,6 +17,8 @@ test('required registration fields, email, confirmation and UTF-8 limits', () =>
 
 test('only the private internal destination is restored', () => {
   assert.equal(destination('/saved-simulations'), '/saved-simulations')
+  assert.equal(destination('/challenges/history'), '/challenges/history')
+  assert.equal(destination('/challenges/cpu-fcfs-easy'), '/challenges/cpu-fcfs-easy')
   for (const path of [null, '//example.invalid', 'https://example.invalid', '/login', '/%2fexample.invalid']) {
     assert.equal(destination(path), '/dashboard')
   }

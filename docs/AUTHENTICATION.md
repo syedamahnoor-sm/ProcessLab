@@ -4,7 +4,7 @@
 
 Use Node.js 24. Start each project from the repository root with `npm --prefix backend run dev` and `npm --prefix frontend run dev` in separate terminals. Use localhost for both ports, 5173 and 3000. If overriding VITE_API_URL, keep both sites under the same hostname. Do not mix localhost and 127.0.0.1 for browser sessions.
 
-Registration at /register and sign-in at /login use native Fetch with credentials included. React Context holds the public user in memory. At startup it requests /me once and treats 401 as a guest. An unavailable session check offers retry on private routes. The five simulators and Challenge Mode placeholder remain public. The private Saved Simulations library redirects guests to login. Return paths are allowlisted to the dashboard, library and simulator routes, including a validated saved record ID. Unrecognized destinations resolve to the dashboard.
+Registration at /register and sign-in at /login use native Fetch with credentials included. React Context holds the public user in memory. At startup it requests /me once and treats 401 as a guest. An unavailable session check offers retry on private routes. The five simulators and public Challenge Mode browsing remain open to guests. Saved Simulations and Challenge attempt history are private. Challenge submission requires the session cookie and trusted Origin. Return paths are allowlisted to the dashboard, libraries, simulator routes, challenge history and validated challenge slugs. Unrecognized destinations resolve to the dashboard.
 
 | API | Input | Success |
 | --- | --- | --- |

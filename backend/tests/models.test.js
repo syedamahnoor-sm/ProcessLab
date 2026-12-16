@@ -121,8 +121,10 @@ test('unique email and owner indexes are declared, repeat attempts permitted', (
   assert.ok(User.schema.indexes().some(([keys, opts]) => keys.email === 1 && opts.unique))
   assert.deepEqual(SavedSimulation.schema.indexes()[0][0], { userId: 1, updatedAt: -1 })
   const indexes = ChallengeAttempt.schema.indexes()
-  assert.deepEqual(indexes.map(([keys]) => keys), [{ userId: 1, createdAt: -1 }, { userId: 1, challengeId: 1 }])
-  assert.ok(indexes.every(([, options]) => !options.unique))
+  assert.deepEqual(indexes.map(([keys]) => keys), [{ userId: 1, createdAt: -1 }, { userId: 1, challengeId: 1 }, { userId: 1, submissionId: 1 }])
+  assert.ok(indexes.slice(0, 2).every(([, options]) => !options.unique))
+  assert.ok(indexes[2][1].unique)
+  assert.deepEqual(indexes[2][1].partialFilterExpression, { submissionId: { $type: 'string' } })
 })
 
 test('challenge identifier and catalog query indexes are declared', () => {

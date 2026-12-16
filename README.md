@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode now has a curated 51-question catalog and draft answer workspaces; grading and attempt history remain Phase 25 work.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode has a curated 51-question catalog, server-side evaluation, educational feedback and private attempt history. Full student progress analytics remain Phase 26 work.
 
 ## Frontend routes
 
@@ -21,6 +21,7 @@ The public landing page, learning workspace and shared navigation are available.
 | `/simulators/disk-scheduling` | Disk Scheduling |
 | `/challenges` | Challenge Mode |
 | `/challenges/:id` | Public challenge question workspace |
+| `/challenges/history` | Private challenge attempt history |
 | `/saved-simulations` | Saved Simulations (private library) |
 
 Unknown URLs show a page with a link back to the workspace.
@@ -196,7 +197,7 @@ Switching the main policy or rerunning preserves a valid comparison. Workload ed
 
 ## Challenge Mode
 
-Challenge Mode contains 51 curated questions: one Easy, Medium and Hard question for each of the 17 supported algorithms. The bank spans CPU Scheduling (15), Memory Allocation (9), Page Replacement (9), Deadlock Avoidance (3) and Disk Scheduling (15). Maximum available points are 10, 20 and 30 by difficulty (1,020 possible across the catalog); these are potential points only. Phase 24 does not award or store scores.
+Challenge Mode contains 51 curated questions: one Easy, Medium and Hard question for each of the 17 supported algorithms. The bank spans CPU Scheduling (15), Memory Allocation (9), Page Replacement (9), Deadlock Avoidance (3) and Disk Scheduling (15). Correct answers earn the full 10, 20 or 30 points by difficulty; incorrect valid answers earn zero. There is no partial or negative marking. The catalog offers 1,020 possible points, but repeated correct attempts do not raise a challenge's best score above its maximum.
 
 Questions use numerical, multiple-choice, ordered-sequence or safe/unsafe inputs. CPU metrics specify rounding and time units. Disk movement uses cylinders and includes physical boundary/wrap travel under the existing simulator conventions. An unsafe Banker state does not prove an actual deadlock, and more than one safe sequence may be valid. Inputs are displayed without derived results. The client validates answer shape but does not grade, submit or persist drafts.
 
@@ -204,7 +205,9 @@ The read-only public API is `GET /api/challenges` and `GET /api/challenges/:id`.
 
 `npm --prefix backend run validate:challenges` validates the 51 source records and their configurations without connecting to a database. To explicitly seed a configured application database, run `npm --prefix backend run seed:challenges`; the command is idempotent and does not delete unrelated challenges or attempts. It was not run for this phase. Live Atlas seed and persistence tests remain deferred to Phase 27.
 
-See [Challenge Mode design and question catalog](docs/CHALLENGE-MODE.md) for the full identifier/title list, objectives, answer formats and verification rules. Answer evaluation, feedback and durable attempts are Phase 25 scope.
+Authenticated students can submit answers and view calculated feedback, recent attempts, personal best scores and complete attempt history. Guests can browse and draft answers. The server grades numerical answers at the stated decimal precision, choices by stable option ID, ordered sequences by the documented identity/order rules and safe/unsafe classifications. It replays any submitted Banker safe sequence so alternative valid sequences receive full credit. Valid attempts are persisted before feedback is returned. A UUIDv4 submission ID makes uncertain retries safe; a new Try Again uses a new ID. Public challenge responses still omit answers and explanations. When MongoDB is unavailable, submissions and history report unavailability without fake scores.
+
+The private APIs are `POST` and `GET /api/challenges/:id/attempts`, `GET /api/challenges/progress`, `GET /api/attempts` and `GET /api/attempts/:id`. They require a verified account; the mutation also requires a trusted Origin. See [Challenge Mode design and catalog](docs/CHALLENGE-MODE.md) and [evaluation and attempt API contracts](docs/CHALLENGE-EVALUATION.md). Atlas-backed seeding and persistence verification remain deferred to Phase 27.
 
 ## Automated tests
 
@@ -225,7 +228,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
 | Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
-| Interactive Learning and Challenge Mode | Public curated question bank and answer workspaces; grading and attempt persistence planned for Phase 25 | Kaneez Fatima |
+| Interactive Learning and Challenge Mode | Public curated question bank, authenticated grading, feedback and attempt history | Kaneez Fatima |
 | User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
 
