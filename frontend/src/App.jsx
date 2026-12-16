@@ -17,6 +17,8 @@ import MemoryAllocation from './pages/MemoryAllocation.jsx'
 import PageReplacement from './pages/PageReplacement.jsx'
 import DeadlockAvoidance from './pages/DeadlockAvoidance.jsx'
 import DiskScheduling from './pages/DiskScheduling.jsx'
+import ChallengeLibrary from './challenges/ChallengeLibrary.jsx'
+import ChallengeRoute from './challenges/ChallengeWorkspace.jsx'
 
 function AppRoutes() {
   const { pathname, hash } = useLocation()
@@ -43,12 +45,14 @@ function AppRoutes() {
       <Route path="/register" element={<AuthPage key="register" register />} />
       <Route element={<AppLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/challenges" element={<ChallengeLibrary />} />
+        <Route path="/challenges/:id" element={<ChallengeRoute />} />
         <Route path={cpuScheduling.path} element={<SavedWorkspace page={CpuScheduling} />} />
         <Route path={memoryAllocation.path} element={<SavedWorkspace page={MemoryAllocation} />} />
         <Route path={pageReplacement.path} element={<SavedWorkspace page={PageReplacement} />} />
         <Route path={deadlockAvoidance.path} element={<SavedWorkspace page={DeadlockAvoidance} />} />
         <Route path={diskScheduling.path} element={<SavedWorkspace page={DiskScheduling} />} />
-        {practiceModules.map((module) => (
+        {practiceModules.filter(module => module.path !== '/challenges').map((module) => (
           <Route path={module.path} key={module.path} element={module.path === '/saved-simulations'
             ? <ProtectedRoute><Library /></ProtectedRoute>
             : <ModulePage module={module} />} />

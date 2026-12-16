@@ -4,7 +4,7 @@ ProcessLab is an interactive, full-stack operating system learning platform for 
 
 ## Current status
 
-The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenges and progress tracking remain planned.
+The public landing page, learning workspace and shared navigation are available. CPU Scheduling, Memory Allocation and Page Replacement are complete with browser-based simulation, interactive playback, performance metrics and workload comparison. CPU Scheduling includes five algorithms, a Gantt chart and ready queue snapshots. Memory Allocation includes three algorithms, proportional block diagrams and process decisions. Page Replacement includes three algorithms, a reference timeline and frame history matrix. Express provides the workspace health endpoint. Deadlock Avoidance is complete with interactive playback of Banker's safety check. Disk Scheduling includes five policies, a progressive head path and workload comparison. All five core simulators and 17 proposed algorithms are complete. Student registration and cookie-based sign-in are implemented. Live Atlas checks are deferred to Phase 27. Saved simulations and personal history are implemented. Challenge Mode now has a curated 51-question catalog and draft answer workspaces; grading and attempt history remain Phase 25 work.
 
 ## Frontend routes
 
@@ -20,6 +20,7 @@ The public landing page, learning workspace and shared navigation are available.
 | `/simulators/deadlock-avoidance` | Deadlock Avoidance |
 | `/simulators/disk-scheduling` | Disk Scheduling |
 | `/challenges` | Challenge Mode |
+| `/challenges/:id` | Public challenge question workspace |
 | `/saved-simulations` | Saved Simulations (private library) |
 
 Unknown URLs show a page with a link back to the workspace.
@@ -193,6 +194,18 @@ Compare two to five algorithms on the same queue, starting position, range and d
 
 Switching the main policy or rerunning preserves a valid comparison. Workload edits, example loading and input reset clear both outputs.
 
+## Challenge Mode
+
+Challenge Mode contains 51 curated questions: one Easy, Medium and Hard question for each of the 17 supported algorithms. The bank spans CPU Scheduling (15), Memory Allocation (9), Page Replacement (9), Deadlock Avoidance (3) and Disk Scheduling (15). Maximum available points are 10, 20 and 30 by difficulty (1,020 possible across the catalog); these are potential points only. Phase 24 does not award or store scores.
+
+Questions use numerical, multiple-choice, ordered-sequence or safe/unsafe inputs. CPU metrics specify rounding and time units. Disk movement uses cylinders and includes physical boundary/wrap travel under the existing simulator conventions. An unsafe Banker state does not prove an actual deadlock, and more than one safe sequence may be valid. Inputs are displayed without derived results. The client validates answer shape but does not grade, submit or persist drafts.
+
+The read-only public API is `GET /api/challenges` and `GET /api/challenges/:id`. List filters are `search`, `module`, `algorithm`, `difficulty`, `sort`, `page` and `limit`; sort is `catalog`, `title` or `points`, with a 12 item default and 50 item maximum. Responses explicitly omit expected answers, explanations and evaluator metadata. The UI reports actual database counts only when the API responds. Without MongoDB it shows an unavailable state rather than mock questions.
+
+`npm --prefix backend run validate:challenges` validates the 51 source records and their configurations without connecting to a database. To explicitly seed a configured application database, run `npm --prefix backend run seed:challenges`; the command is idempotent and does not delete unrelated challenges or attempts. It was not run for this phase. Live Atlas seed and persistence tests remain deferred to Phase 27.
+
+See [Challenge Mode design and question catalog](docs/CHALLENGE-MODE.md) for the full identifier/title list, objectives, answer formats and verification rules. Answer evaluation, feedback and durable attempts are Phase 25 scope.
+
 ## Automated tests
 
 Run `node --test frontend/src/algorithms/diskInputs.test.js frontend/src/algorithms/diskScheduling.test.js frontend/src/algorithms/diskMetrics.test.js` from the repository root to check disk inputs, preview calculations, reference traces and 1,000 seeded workloads across all five policies.
@@ -212,7 +225,7 @@ node --test "frontend/src/algorithms/*.test.js"
 | Page Replacement Simulator | Complete. FIFO, LRU and Optimal with frame history, playback, metrics and comparison | Syeda Addus Nizami |
 | Deadlock Avoidance Simulator | Complete. Banker's safety analysis, interactive playback, resource accounting and evaluation history | Iraj Dilawar |
 | Disk Scheduling Simulator | Complete. FCFS, SSTF, SCAN, C-SCAN and LOOK with visualization, playback, metrics and comparison | Iraj Dilawar |
-| Interactive Learning and Challenge Mode | Planned. Learning activities and practice challenges | Kaneez Fatima |
+| Interactive Learning and Challenge Mode | Public curated question bank and answer workspaces; grading and attempt persistence planned for Phase 25 | Kaneez Fatima |
 | User Accounts and Saved Simulations | Authentication and saved simulations | Kaneez Fatima |
 | Student Progress Dashboard | Planned. Activity and progress tracking | Kaneez Fatima |
 
@@ -249,7 +262,7 @@ Open http://localhost:5173. Open the workspace to see **API connected** when the
 
 ## Student authentication
 
-Use the same hostname for the browser and API, by default `http://localhost:5173` and `http://localhost:3000`. The landing page, workspace, Challenge Mode placeholder and all simulators are public. Saved Simulations redirects guests to sign in and opens their personal library after authentication.
+Use the same hostname for the browser and API, by default `http://localhost:5173` and `http://localhost:3000`. The landing page, workspace, public Challenge Mode and all simulators are public. Saved Simulations redirects guests to sign in and opens their personal library after authentication.
 
 Express supports `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` and `POST /api/auth/logout`. Registration uses asynchronous bcrypt at cost 12. Registration and login issue an HttpOnly SameSite=Lax cookie with a signed HS256 JWT. React Context restores sessions using credentialed Fetch. Sign out clears the cookie. A copied token can still work until expiry. Each IP gets 10 signup requests and 10 failed login attempts per 15 minutes in separate in-memory counters.
 
@@ -290,11 +303,12 @@ Use this only with explicit Atlas test authorization. Generate a new name for ea
 ## Checks
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js" "frontend/src/challenges/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js
 npm --prefix backend test
+npm --prefix backend run validate:challenges
 npm --prefix frontend audit
 npm --prefix backend audit
 ```

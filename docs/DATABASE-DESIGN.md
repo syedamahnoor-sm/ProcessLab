@@ -17,7 +17,7 @@ Each document has an ObjectId `_id` with the standard unique index. All listed f
 | --- | --- | --- |
 | users | name string 2-80 characters, email string up to 254 with basic syntax validation and lowercase normalization, passwordHash string 40-512 with bcrypt or Argon2id prefix | unique email ascending |
 | savedsimulations | userId ObjectId referencing User, shared inputs below, schemaVersion integer default and only value 1 | userId ascending then updatedAt descending |
-| challenges | shared inputs, difficulty string easy/medium/hard, question string up to 2000, answerType string, expectedAnswer typed below, explanation string up to 3000, points integer 1-1000, isActive Boolean default true | none |
+| challenges | unique slug challengeId, shared inputs, difficulty and private difficultyOrder, question (max 2000), answerType, private objective, public bounded options, sequence input constraints, numeric precision, private expectedAnswer and solution explanation, points integer 1-1000, isActive Boolean default true | unique challengeId; active/module/algorithm/difficultyOrder/challengeId catalog index |
 | challengeattempts | userId and challengeId ObjectId references to User and Challenge, submittedAnswer as below, isCorrect Boolean, score integer 0 through maxScore, maxScore integer 1-1000 | userId ascending then createdAt descending, plus userId and challengeId ascending (nonunique for retries) |
 
 References do not enforce foreign keys or cascades. Future controllers must check existence and authenticated ownership on every private operation and derive correctness and scores on the server. Progress can be aggregated from owned simulations and attempts without another collection.
@@ -42,7 +42,9 @@ All simulator quantities are integers from 0 through 1,000,000 unless further re
 
 ## Answers
 
-A challenge stores the raw expected value alongside answerType. Each attempt stores exactly `{type, value}` in submittedAnswer. The type uses the same vocabulary. Future controllers must check it against the referenced challenge.
+A challenge stores the expected value alongside answerType, with expectedAnswer excluded from normal selection and serialization. The `objective`, `sequenceMode` and `difficultyOrder` evaluator/order metadata are also private. Public answer options contain only stable `id` and `label` fields; schema validation guarantees unique IDs and that the one stored expected option exists. Public sequence constraints include length and duplicate policy. Numeric precision is stated explicitly. Each future attempt stores exactly `{type, value}` in submittedAnswer. The type uses the same vocabulary. Future evaluation must compare against the stored answer on the server. A valid Banker's sequence may differ from the seed answer, so the private `valid-safe-sequence` mode requires validating a complete sequence by replaying the safety rules rather than exact equality.
+
+Phase 24's read-only challenge catalog uses the `challenges` collection. The 51 curated records cover each of the 17 supported policies at Easy, Medium and Hard. The explicit `npm --prefix backend run seed:challenges` operation upserts by stable slug; ordinary startup never seeds records. `npm --prefix backend run validate:challenges` performs model and input validation without database access. Seeded questions are source content, not progress records. Phase 24 does not score or persist answers.
 
 | Type | Value |
 | --- | --- |
@@ -51,4 +53,4 @@ A challenge stores the raw expected value alongside answerType. Each attempt sto
 | safety | string safe or unsafe |
 | sequence | ordered array of 1-100 such identifiers or integers from 0 to 1,000,000 |
 
-The schemas validate representation only. Authentication and saved simulations use the private API. Question delivery, grading and student progress remain future work.
+The attempt schema validates representation only. Authentication and saved simulations use private APIs. Challenge questions are public read-only content; answer grading, attempts and progress are introduced in later phases.

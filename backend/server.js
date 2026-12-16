@@ -5,9 +5,10 @@ import { createDatabase } from './src/config/database.js'
 import User from './src/models/User.js'
 import SavedSimulation from './src/models/SavedSimulation.js'
 import ChallengeAttempt from './src/models/ChallengeAttempt.js'
+import Challenge from './src/models/Challenge.js'
 
 async function ensureIndexes() {
-  for (const model of [User, SavedSimulation, ChallengeAttempt]) {
+  for (const model of [User, SavedSimulation, Challenge, ChallengeAttempt]) {
     await model.createIndexes()
   }
 }

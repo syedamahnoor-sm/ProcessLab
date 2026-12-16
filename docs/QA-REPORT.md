@@ -117,4 +117,16 @@ An isolated export of the tracked baseline with the candidate source changes pas
 
 The default npm registry presented an untrusted certificate. Both `npm audit --registry=https://registry.yarnpkg.com` checks completed with certificate verification enabled and reported zero known vulnerabilities. No dependency versions changed. A fresh network install from the default registry was not verified.
 
-Deadlock Avoidance, Disk Scheduling, accounts, persistence, challenges and student progress remain outside this milestone.
+Deadlock Avoidance and Disk Scheduling are complete. Phase 24 adds public Challenge Mode browsing and draft answer workspaces; grading and attempt persistence remain Phase 25 work. Live Atlas connectivity, seeding and persistence checks remain deferred to Phase 27. Student progress analytics remain planned for Phase 26.
+
+## Phase 24 — Challenge Mode
+
+The backend-only curated catalog contains 51 unique challenges: one Easy, Medium and Hard challenge for each of 17 algorithms (CPU 15, Memory 9, Page Replacement 9, Deadlock Avoidance 3, Disk Scheduling 15). Model/configuration validation passed for every item; possible points total 1,020. All 51 expected answers were checked against the existing production algorithms. Representative CPU timing, memory placement, page replacement, Banker safety and disk movement results were also independently hand-calculated. The database-independent command `npm --prefix backend run validate:challenges` passed. The idempotent Atlas seed command was not run.
+
+Backend tests: 35 passing. Frontend Node tests: 213 passing. Together with Phase 24's baseline this is 248 database-independent tests. Backend API tests used identified persistence doubles; they verified active-only filtering, bounded escaped search, filters, sorting, pagination, explicit public field allowlists, read-only routes and unavailable-database responses. No test double is evidence of live MongoDB persistence.
+
+Headless Edge tested the actual unavailable-database view and simulated catalog/detail responses from an isolated test-only API. Tests covered search, algorithm/difficulty filters, direct challenge routes, four answer input formats, structural validation and privacy of API/DOM responses. The successful catalog and detail responses were simulated; no database-backed browsing was claimed. Viewport checks at 1920, 1440, 1024, 768, 390 and 320 CSS pixels found no page overflow. Browser console checks were clean. Keyboard controls and accessible names were exercised; no dedicated screen-reader audit was performed.
+
+The frontend production build was inspected: the server-side challenge IDs, answer key and solution text are not part of the client bundle. Public API serialization excludes expected answers, solution explanations, correctness flags and evaluator metadata. Existing algorithm code remains intentionally client-visible. Frontend lint and production build passed. No dependencies were added. Dependency audit results and the exact final clean-checkout status are recorded with the Phase 24 completion report.
+
+Live Atlas connectivity, challenge index creation, seeding, persistence, and cleanup remain unverified pending Phase 27 configuration. Phase 24 does not score or persist draft answers.

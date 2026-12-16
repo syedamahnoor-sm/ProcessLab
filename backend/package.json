@@ -7,7 +7,9 @@
     "start": "node --env-file-if-exists=.env server.js",
     "dev": "node --watch --env-file-if-exists=.env server.js",
     "test": "node --test tests/*.test.js",
-    "test:integration": "node --env-file-if-exists=.env --test tests/atlas.integration.js"
+    "test:integration": "node --env-file-if-exists=.env --test tests/atlas.integration.js",
+    "validate:challenges": "node scripts/seedChallenges.js --validate",
+    "seed:challenges": "node --env-file-if-exists=.env scripts/seedChallenges.js --seed"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

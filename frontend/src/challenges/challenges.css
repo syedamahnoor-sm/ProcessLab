@@ -1,0 +1,29 @@
+.challenge-page { display: grid; gap: 1.25rem; }
+.challenge-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem; padding: 1rem; border-radius: 1rem; background: white; }
+.challenge-filters label, .challenge-answer-field { display: grid; gap: .4rem; font-weight: 600; }
+.challenge-filters input, .challenge-filters select { width: 100%; min-width: 0; }
+.challenge-count { color: var(--forest); font-weight: 700; }
+.challenge-coverage { color: #34423c; }
+.challenge-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.challenge-card { display: grid; align-content: start; gap: .85rem; }
+.challenge-card h2 { font-size: 1.12rem; }
+.challenge-module-icon { display: inline-grid; place-items: center; min-width: 2.8rem; min-height: 2.2rem; width: fit-content; padding: .25rem .55rem; border-radius: .55rem; background: var(--cream); color: var(--forest); font-size: .75rem; font-weight: 800; letter-spacing: .04em; }
+.challenge-badges { display: flex; flex-wrap: wrap; gap: .45rem; }
+.challenge-badges span { border-radius: 999px; padding: .25rem .65rem; background: var(--cream); font-size: .84rem; }
+.challenge-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; }
+.challenge-message { padding: 1rem; }
+.challenge-question { white-space: pre-line; line-height: 1.65; }
+.challenge-workspace-card { overflow-wrap: anywhere; }
+.challenge-answer-field { margin: .5rem 0 1rem; }
+.challenge-answer-field legend { font-weight: 700; margin-bottom: .55rem; }
+.challenge-option { display: flex; align-items: flex-start; gap: .65rem; padding: .55rem; border: 1px solid #d7dfd8; border-radius: .65rem; font-weight: 400; }
+.challenge-option input { margin-top: .25rem; }
+.challenge-sequence-add { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.challenge-sequence-list { display: grid; gap: .5rem; padding-left: 1.8rem; }
+.challenge-sequence-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem; background: var(--cream); border-radius: .6rem; }
+.challenge-sequence-list li > div { display: flex; flex-wrap: wrap; gap: .35rem; }
+.challenge-sequence-list .button { min-height: 2.4rem; padding: .35rem .55rem; }
+.challenge-answer-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.challenge-phase-note, .challenge-evaluation-notice { margin-top: 1rem; padding: .8rem; background: var(--cream); border-radius: .65rem; }
+.challenge-evaluation-notice { border-left: 4px solid var(--sage); }
+@media (max-width: 480px) { .challenge-sequence-list li { align-items: flex-start; flex-direction: column; } .challenge-pagination { justify-content: space-between; } }

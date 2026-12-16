@@ -32,8 +32,8 @@ export default function Dashboard() {
           {practiceModules.map(({ path, title, description }) => (
             <Card title={title} key={path} className="workspace-card">
               <p className="card-copy">{description}</p>
-              {path === '/challenges' && <p className="card-copy">Planned</p>}
-              <Link className="text-link" to={path}>{path === '/challenges' ? 'About' : 'Open'} {title}</Link>
+              {path === '/challenges' && <p className="algorithm-summary">Browse curated questions across all five simulators. Answer evaluation and attempt history are coming in a later phase.</p>}
+              <Link className="text-link" to={path}>{path === '/challenges' ? 'Browse challenges' : 'Open'} {title}</Link>
             </Card>
           ))}
         </div>

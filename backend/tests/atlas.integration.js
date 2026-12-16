@@ -10,6 +10,8 @@ import User from '../src/models/User.js'
 import SavedSimulation from '../src/models/SavedSimulation.js'
 import Challenge from '../src/models/Challenge.js'
 import ChallengeAttempt from '../src/models/ChallengeAttempt.js'
+import { challengeBank } from '../src/data/challengeBank.js'
+import { seedChallenges } from '../scripts/seedChallenges.js'
 import { examples } from './fixtures.js'
 
 const uri = process.env.MONGODB_TEST_URI
@@ -113,6 +115,30 @@ async function verifyAuthentication() {
   }
 }
 
+async function verifyChallengeCatalog(database) {
+  const origin = 'http://localhost:5173'
+  const server = createApp({ origins: [origin], database }).listen(0, '127.0.0.1')
+  try {
+    await new Promise((resolve, reject) => server.once('listening', resolve).once('error', reject))
+    const base = 'http://127.0.0.1:' + server.address().port + '/api/challenges'
+    const first = await fetch(base + '?limit=50')
+    assert.equal(first.status, 200)
+    const list = await first.json()
+    assert.equal(list.pagination.total, 51)
+    assert.equal(list.challenges.length, 50)
+    assert.ok(list.challenges.every(row => !('expectedAnswer' in row) && !('explanation' in row)))
+    const next = await fetch(base + '?page=2&limit=50')
+    assert.equal((await next.json()).challenges.length, 1)
+    const detail = await fetch(base + '/' + challengeBank[0].challengeId)
+    const body = await detail.json()
+    assert.equal(detail.status, 200)
+    assert.ok(!('expectedAnswer' in body.challenge) && !('explanation' in body.challenge))
+    assert.equal((await fetch(base + '?module=cpu-scheduling&difficulty=hard')).status, 200)
+  } finally {
+    await new Promise(resolve => server.close(resolve))
+  }
+}
+
 test('live Atlas persistence in a dedicated empty database', {
   skip: uri ? false : 'Live testing is unconfigured. Set MONGODB_TEST_URI for a new authorized test database.',
 }, async () => {
@@ -150,6 +176,12 @@ test('live Atlas persistence in a dedicated empty database', {
 
     stage = 'authentication through the HTTP API'
     await verifyAuthentication()
+    stage = 'idempotent 51-record challenge seed and public API'
+    const firstSeed = await seedChallenges()
+    const secondSeed = await seedChallenges()
+    assert.equal(firstSeed.inserted, 51)
+    assert.equal(secondSeed.unchanged, 51)
+    await verifyChallengeCatalog(createDatabase(uri))
     stage = 'user validation, default projection and unique email'
     const data = { name: 'Test Student', email: randomUUID() + '@example.invalid', passwordHash: '$2b$12$' + 'x'.repeat(53) }
     const user = await insert(User, data)
@@ -170,8 +202,8 @@ test('live Atlas persistence in a dedicated empty database', {
       mongoose.Error.ValidationError)
 
     stage = 'challenge projection and repeated attempts'
-    const challenge = await insert(Challenge, { ...simulation, question: 'Faults?', difficulty: 'easy',
-      answerType: 'number', expectedAnswer: 2, explanation: 'Two new pages.', points: 1 })
+    const challenge = await insert(Challenge, { ...simulation, challengeId: 'atlas-test-page-faults', objective: 'metric', question: 'Faults?', difficulty: 'easy',
+      answerType: 'number', numericPrecision: 0, expectedAnswer: 2, explanation: 'Two new pages.', points: 1 })
     const hidden = await Challenge.findById(challenge.id)
     assert.equal(hidden.expectedAnswer, undefined)
     assert.equal(hidden.explanation, undefined)
@@ -190,6 +222,7 @@ test('live Atlas persistence in a dedicated empty database', {
     throw Error('Atlas verification failed during ' + stage + '.')
   } finally {
     try {
+      await Challenge.deleteMany({ challengeId: { $in: challengeBank.map(row => row.challengeId) } })
       for (const doc of records.reverse()) {
         const Model = doc.constructor
         assert.equal((await Model.deleteOne({ _id: doc._id })).deletedCount, 1)

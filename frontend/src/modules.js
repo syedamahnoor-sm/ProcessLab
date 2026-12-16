@@ -66,7 +66,7 @@ export const practiceModules = [
   {
     path: '/challenges',
     title: 'Challenge Mode',
-    description: 'Practice operating system concepts with guided problems and feedback.',
+    description: 'Browse guided questions covering all five simulators and practice algorithm decisions.',
   },
   {
     path: '/saved-simulations',

@@ -36,7 +36,7 @@ Use the forest, sage, cream, white, and charcoal variables in `frontend/src/styl
 
 ## Memory and page regression checks
 
-Set `available: true` in `modules.js` when a simulator is ready to run. The landing page and dashboard share this status. All five simulator modules are available. Challenges and saved simulations remain placeholders. Keep raw fields in the form and use `validateDiskInputs` to obtain the ordered requests and summary. Group coincident cylinders only in `diskPreview`. Call `simulateDisk(config)` on explicit execution. The result retains the validated requests, initial head, boundaries and applicable direction. Use `serviceOrder` for request identities and `events` for physical travel. Snapshot zero precedes the first event. A wrap changes head position without completing a request. Reuse the stored snapshots and preserve the conventions in the README. Keep `DiskPlayback` keyed by run and `DiskComparison` keyed by workload. Changing the primary algorithm must leave valid comparisons intact. Derive the current metrics from the selected snapshot. The graph includes all events through that snapshot and the sequence includes only completed IDs. Keep chart axes proportional and test with 100 requests, both directions and zero-distance events.
+Set `available: true` in `modules.js` when a simulator is ready to run. All five simulator modules are available. Saved simulations provide private history. Challenge Mode offers public question browsing and draft answer input; grading and attempt persistence are deferred. Keep raw fields in the form and use `validateDiskInputs` to obtain the ordered requests and summary. Group coincident cylinders only in `diskPreview`. Call `simulateDisk(config)` on explicit execution. The result retains the validated requests, initial head, boundaries and applicable direction. Use `serviceOrder` for request identities and `events` for physical travel. Snapshot zero precedes the first event. A wrap changes head position without completing a request. Reuse the stored snapshots and preserve the conventions in the README. Keep `DiskPlayback` keyed by run and `DiskComparison` keyed by workload. Changing the primary algorithm must leave valid comparisons intact. Derive the current metrics from the selected snapshot. The graph includes all events through that snapshot and the sequence includes only completed IDs. Keep chart axes proportional and test with 100 requests, both directions and zero-distance events.
 
 For Deadlock Avoidance, keep raw matrix entries in process-row and resource-column order. Use `resizeDeadlockInputs` for dimension changes. Derive Need and inventory through `validateDeadlockInputs`. A null calculation is unavailable, while zero is a valid quantity. Configuration validity does not determine safety. Call `analyzeSafety(config)` on explicit execution. Use `completionSequence` for the ordered list of completed processes and `safeSequence` only for a complete order. Each resource row includes its original total, final Work and units still held. Preserve the initial and final snapshots around the numbered evaluations. Finished processes are skipped on later passes. Key `SafetyPlayback` by run number to discard the previous timer and position. Pass the selected snapshot to `deadlockMetrics` for current counts or omit it for the final totals. Neither boundary step counts as an evaluation.
 
@@ -60,16 +60,22 @@ Keep public simulation routes independent of session checks. Use the shared API 
 
 Use the shared version 1 input validator in `shared/simulationValidation.mjs` and the form adapters in `frontend/src/saved/configuration.js`. Keep request fields allowlisted. Scope each read and write to the authenticated owner. Test both student identities and run the [round-trip checks](SAVED-SIMULATIONS.md) whenever an input contract changes. History contains explicitly saved records only.
 
+## Challenge catalog
+
+Keep expected answers, explanations and evaluator metadata in `backend/src/data/challengeBank.js`; never import that file from frontend code. Use existing simulator modules to verify authored outcomes. `Challenge` applies the shared normalized simulator input validator. Run `npm --prefix backend run validate:challenges` without Atlas. `npm --prefix backend run seed:challenges` is an explicit operation and is idempotent by challenge slug. Public endpoints allowlist fields and filter active records only. Phase 24 validates draft answer shapes in the browser and does not grade or persist attempts. Do not add a frontend answer key or runtime fallback when the database is unavailable. See [Challenge Mode](CHALLENGE-MODE.md) for Phase 25 evaluator contracts and question conventions.
+
 ## Validate and contribute
 
 Install from the lockfiles and start both projects using the [README](../README.md). From the repository root, run:
 
 ```sh
 node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js"
+node --test "frontend/src/challenges/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js
 npm --prefix backend test
+npm --prefix backend run validate:challenges
 ```
 
 Smoke-test your route, keyboard controls, and narrow layouts. Verify shared navigation and an existing simulator if you change shared code. Start from current `main`, work on a short-lived branch for your assigned change, and open a focused pull request with the checks you ran. Keep local environment values and review screenshots outside commits. Coordinate changes to shared files with the team.

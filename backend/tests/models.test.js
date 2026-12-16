@@ -18,8 +18,8 @@ const matrices = { allocation: [[1, 0], [0, 1]], maximum: [[1, 1], [1, 1]],
 const disk = { queue: [0, 0, 1_000_000], head: 0, maximum: 1_000_000, direction: 'left' }
 const examples = [cpu, memory, pages, matrices, disk]
 const simulation = { title: 'Test', module: 'page-replacement', algorithm: 'FIFO', configuration: pages }
-const challenge = { ...simulation, question: 'Faults?', difficulty: 'easy', explanation: 'Two pages.',
-  answerType: 'number', expectedAnswer: 2, points: 5 }
+const challenge = { ...simulation, challengeId: 'page-faults-example', objective: 'metric', question: 'Faults?', difficulty: 'easy', explanation: 'Two pages.',
+  answerType: 'number', numericPrecision: 0, expectedAnswer: 2, points: 5 }
 const attempt = { userId, challengeId, submittedAnswer: { type: 'number', value: 2 },
   score: 5, maxScore: 5, isCorrect: true }
 
@@ -94,17 +94,21 @@ test('algorithm-specific limits reject missing priority, excessive slices, inval
 test('challenge solutions are private and bounded by type', async () => {
   const doc = new Challenge(challenge)
   await doc.validate()
-  protectedFields(doc, ['expectedAnswer', 'explanation'])
+  protectedFields(doc, ['expectedAnswer', 'explanation', 'objective', 'sequenceMode', 'difficultyOrder'])
   assert.equal(doc.isActive, true)
   await rejects(Challenge, challenge, [{ difficulty: 'unknown' }, { answerType: 'any' },
     { expectedAnswer: '2' }, { expectedAnswer: Infinity }, { explanation: '' }, { points: 0 },
-    { points: 1001 }, { points: 1.2 }, { points: '2' }, { algorithm: 'LOOK' }])
+    { points: 1001 }, { points: 1.2 }, { points: '2' }, { algorithm: 'LOOK' }, { challengeId: 'Bad Slug' },
+    { objective: 'anything' }, { options: [{ id: 'A', label: 'Only one' }] }])
 })
 
 test('attempts support four bounded answer shapes and enforce integer score limits', async () => {
-  for (const [type, value] of [['number', 0], ['safety', 'unsafe'], ['sequence', ['P1', 0]], ['option', 'A']]) {
+  for (const [type, value] of [['number', 0], ['safety', 'unsafe'], ['sequence', [0, 9999]], ['option', 'A']]) {
     await new ChallengeAttempt({ ...attempt, submittedAnswer: { type, value } }).validate()
-    await new Challenge({ ...challenge, answerType: type, expectedAnswer: value }).validate()
+    await new Challenge({ ...challenge, objective: ({ number: 'metric', safety: 'safety', option: 'choice', sequence: 'sequence' })[type],
+      answerType: type, expectedAnswer: value, numericPrecision: type === 'number' ? 0 : undefined,
+      sequenceMode: type === 'sequence' ? 'exact' : undefined, sequenceLength: type === 'sequence' ? value.length : undefined,
+      options: type === 'option' ? [{ id: 'A', label: 'First' }, { id: 'B', label: 'Second' }] : [] }).validate()
   }
   await rejects(ChallengeAttempt, attempt, [{ userId: undefined }, { challengeId: 'invalid' },
     { score: -1 }, { score: 6 }, { score: 1.1 }, { maxScore: 0 }, { isCorrect: 'true' },
@@ -119,4 +123,9 @@ test('unique email and owner indexes are declared, repeat attempts permitted', (
   const indexes = ChallengeAttempt.schema.indexes()
   assert.deepEqual(indexes.map(([keys]) => keys), [{ userId: 1, createdAt: -1 }, { userId: 1, challengeId: 1 }])
   assert.ok(indexes.every(([, options]) => !options.unique))
+})
+
+test('challenge identifier and catalog query indexes are declared', () => {
+  assert.ok(Challenge.schema.indexes().some(([keys, options]) => keys.challengeId === 1 && options.unique))
+  assert.ok(Challenge.schema.indexes().some(([keys]) => keys.isActive === 1 && keys.module === 1 && keys.algorithm === 1 && keys.difficultyOrder === 1))
 })
