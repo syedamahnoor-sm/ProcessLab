@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router'
 import { apiUrl } from '../auth/api.js'
 import { useAuth } from '../auth/useAuth.js'
 import Header from './Header.jsx'
+import Icon from './Icon.jsx'
 import Sidebar from './Sidebar.jsx'
 
 export default function AppLayout() {
@@ -49,8 +50,9 @@ export default function AppLayout() {
         apiStatus={apiStatus}
       />
       <Sidebar open={menuOpen} onNavigate={closeMenu} />
+      {menuOpen && <button type="button" className="drawer-backdrop" tabIndex={-1} aria-label="Close menu" onClick={closeMenu} />}
       <main id="main-content" className="page-container" tabIndex={-1}>
-        {user && state?.signedIn && <p role="status" className="session-notice">Signed in as {user.name}</p>}
+        {user && state?.signedIn && <p role="status" className="session-notice"><Icon name="check" size={16} />Signed in as {user.name}</p>}
         <Outlet />
       </main>
     </div>
