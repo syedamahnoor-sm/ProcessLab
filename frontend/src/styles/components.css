@@ -7,7 +7,8 @@
   padding: clamp(1rem, 2vw, 1.35rem);
   box-shadow: var(--shadow-1);
 }
-.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 0.75rem; }
+.card-head > div:first-child { flex: 1 1 12rem; min-width: 0; }
 .card-head h2 { font-size: var(--fs-md); font-weight: 600; letter-spacing: -0.01em; }
 .card-head + * { margin-top: 0.85rem; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: none; }
@@ -312,3 +313,6 @@
 
 .table-scroll, .simulation-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .table-scroll caption, .table-scroll + caption { padding: 0.6rem 0.75rem; font-size: var(--fs-sm); font-weight: 600; color: var(--ink); }
+
+/* Round status icon used in activity, attempt and history lists */
+.activity-icon { display: grid; place-items: center; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--surface-sunken); color: var(--ink); }

@@ -528,6 +528,7 @@
   min-width: 4.5rem;
 }
 .resource-matrix td { min-width: 4.25rem; vertical-align: top; }
+.resource-matrix tbody th { vertical-align: top; padding-top: 0.75rem; }
 .resource-matrix input { width: 100%; min-height: 2.1rem; padding: 0.25rem 0.4rem; text-align: center; }
 .resource-matrix .field-error { text-align: left; overflow-wrap: anywhere; font-family: var(--font-sans); }
 .resource-matrix-derived td { padding-block: 0.55rem; font-weight: 600; color: var(--ink); background: var(--surface-2); }

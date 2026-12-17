@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import PageHeader from '../components/PageHeader.jsx'
-import Card from '../components/Card.jsx'
+import Icon from '../components/Icon.jsx'
 import Button from '../components/Button.jsx'
 import { useAuth } from '../auth/useAuth.js'
 import { listAttempts, getAttempt } from './api.js'
 import ChallengeFeedback from './ChallengeFeedback.jsx'
 import { formatAnswer } from './format.js'
 import { labels } from './presentation.js'
+import './challenges.css'
 
 function AttemptHistory() {
   const [searchParams] = useSearchParams()
@@ -58,30 +59,70 @@ function AttemptHistory() {
       setFeedbackError(cause.message)
     }
   }
+  const prev = () => setFilters(before => ({ ...before, page: before.page - 1 }))
+  const next = () => setFilters(before => ({ ...before, page: before.page + 1 }))
   return <div className="challenge-page">
-    <PageHeader title="My challenge attempts">Review answers and scores recorded for your account. Each valid submission creates one attempt; the best score for a challenge is its highest recorded score.</PageHeader>
-    <Link className="text-link" to="/challenges">Browse Challenges</Link>
-    <section className="challenge-filters" aria-label="Attempt history filters">
+    <PageHeader title="My challenge attempts" eyebrow="Practice" icon={<Icon name="history" size={14} />}
+      actions={<Button to="/challenges" className="button-secondary"><Icon name="target" size={16} />Browse Challenges</Button>}>
+      Review answers and scores recorded for your account. Each valid submission creates one attempt; the best score for a challenge is its highest recorded score.
+    </PageHeader>
+    <section className="toolbar challenge-filters history-filters" aria-label="Attempt history filters">
       <label>Simulator<select value={filters.module} onChange={event => update('module', event.target.value)}><option value="">All simulators</option>{Object.entries(labels).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label>Result<select value={filters.correct} onChange={event => update('correct', event.target.value)}><option value="">All results</option><option value="true">Correct</option><option value="false">Incorrect</option></select></label>
       <label>Challenge ID<input value={filters.challengeId} onChange={event => update('challengeId', event.target.value)} placeholder="Optional exact ID" maxLength={80} /></label>
     </section>
-    {!current && <p role="status">Loading your attempts…</p>}
-    {current?.error && <Card title="Attempt history unavailable"><p role="alert">{current.error}</p><Button onClick={() => setRetry(value => value + 1)}>Retry</Button></Card>}
-    {current?.data && <>
-      <p role="status">{current.data.pagination.total} recorded attempts</p>
-      {!current.data.attempts.length ? <Card title="No attempts found"><p>Submit a challenge answer or change the filters to see your history.</p></Card> :
-        <div className="challenge-history-list">{current.data.attempts.map(item => <Card key={item.id} title={item.title}>
-          <p>{item.module ? labels[item.module] : 'Unavailable module'} · {item.algorithm ?? 'Unknown algorithm'} · {item.difficulty ?? 'Unknown difficulty'}</p>
-          <p>{new Date(item.createdAt).toLocaleString()} · {item.isCorrect ? 'Correct' : 'Incorrect'} · {item.score}/{item.maxScore} points</p>
-          <p>Submitted: {formatAnswer(item.submittedAnswer)}</p>
-          <div className="challenge-answer-actions"><Button onClick={() => openFeedback(item.id)}>View Feedback</Button>
-            {item.active && <Button to={`/challenges/${item.challengeId}`} className="button-secondary">Retry Challenge</Button>}</div>
-        </Card>)}</div>}
-      {current.data.pagination.totalPages > 1 && <nav className="challenge-pagination" aria-label="Attempt pages"><Button className="button-secondary" disabled={filters.page <= 1} onClick={() => setFilters(before => ({ ...before, page: before.page - 1 }))}>Previous</Button><span>Page {filters.page} of {current.data.pagination.totalPages}</span><Button className="button-secondary" disabled={filters.page >= current.data.pagination.totalPages} onClick={() => setFilters(before => ({ ...before, page: before.page + 1 }))}>Next</Button></nav>}
+    {!current && <>
+      <p role="status" className="loading-status">Loading your attempts…</p>
+      <div className="skeleton-group" aria-hidden="true">{[1, 2, 3, 4].map(key => <span key={key} className="skeleton skeleton-row" />)}</div>
     </>}
-    {feedbackError && <p role="alert">{feedbackError}</p>}
+    {current?.error && (
+      <div className="notice" data-tone="error">
+        <Icon name="alert" size={20} />
+        <div className="notice-body">
+          <strong>Attempt history unavailable</strong>
+          <p role="alert">{current.error}</p>
+          <div><Button className="button-secondary button-sm" onClick={() => setRetry(value => value + 1)}><Icon name="refresh" size={15} />Retry</Button></div>
+        </div>
+      </div>
+    )}
+    {feedbackError && <p role="alert" className="notice" data-tone="error"><Icon name="alert" size={18} />{feedbackError}</p>}
     {feedback && <ChallengeFeedback attempt={feedback} feedback={feedback.feedback} onClose={() => setFeedback(null)} />}
+    {current?.data && <>
+      <p role="status" className="challenge-count"><strong className="num">{current.data.pagination.total}</strong> recorded attempts</p>
+      {!current.data.attempts.length ? (
+        <div className="empty-state">
+          <Icon name="history" size={28} />
+          <h2>No attempts found</h2>
+          <p>Submit a challenge answer or change the filters to see your history.</p>
+          <Button to="/challenges" className="button-secondary button-sm">Browse Challenges</Button>
+        </div>
+      ) : (
+        <ol className="history-list">{current.data.attempts.map(item => (
+          <li key={item.id} data-correct={item.isCorrect}>
+            <span className="activity-icon" aria-hidden="true"><Icon name={item.isCorrect ? 'check' : 'x'} size={15} /></span>
+            <div className="history-main">
+              <h2>{item.title}</h2>
+              <p>{item.module ? labels[item.module] : 'Unavailable module'} · {item.algorithm ?? 'Unknown algorithm'} · {item.difficulty ?? 'Unknown difficulty'}</p>
+              <p className="history-answer">Submitted: <span className="num">{formatAnswer(item.submittedAnswer)}</span></p>
+            </div>
+            <div className="history-result">
+              <span className="badge" data-tone={item.isCorrect ? 'ok' : 'bad'}>{item.isCorrect ? 'Correct' : 'Incorrect'}</span>
+              <strong className="num">{item.score}/{item.maxScore} <small>points</small></strong>
+              <small className="num">{new Date(item.createdAt).toLocaleString()}</small>
+            </div>
+            <div className="history-actions">
+              <Button className="button-secondary button-sm" onClick={() => openFeedback(item.id)}>View Feedback</Button>
+              {item.active && <Button to={`/challenges/${item.challengeId}`} className="button-ghost button-sm">Retry Challenge</Button>}
+            </div>
+          </li>
+        ))}</ol>
+      )}
+      {current.data.pagination.totalPages > 1 && <nav className="pagination challenge-pagination" aria-label="Attempt pages">
+        <Button className="button-secondary button-sm" disabled={filters.page <= 1} onClick={prev}><Icon name="arrowLeft" size={15} />Previous</Button>
+        <span>Page {filters.page} of {current.data.pagination.totalPages}</span>
+        <Button className="button-secondary button-sm" disabled={filters.page >= current.data.pagination.totalPages} onClick={next}>Next<Icon name="arrowRight" size={15} /></Button>
+      </nav>}
+    </>}
   </div>
 }
 

@@ -1,30 +1,40 @@
-.saved-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-}
-.save-tools, .saved-card {
+/* Save tools in simulator headers and the saved simulations library.
+   Dialog styles live in styles/components.css (.record-dialog). */
+.save-tools { display: grid; justify-items: end; gap: 0.45rem; min-width: 0; overflow-wrap: anywhere; }
+.save-note { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: var(--fs-xs); text-align: right; }
+.save-note > span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.4rem; }
+.save-note strong { color: var(--ink); }
+.save-note[data-tone="ok"] { color: var(--ok); }
+.save-note[data-tone="error"] { color: var(--bad); }
+.saved-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.saved-filters { grid-template-columns: minmax(min(100%, 15rem), 2fr) repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.saved-filters .simulation-field > label { font-size: var(--fs-xs); }
+.saved-status { color: var(--text); font-size: var(--fs-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.saved-status:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.saved-skeleton { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.85rem; }
+.saved-card {
   display: grid;
-  gap: 0.65rem;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
   overflow-wrap: anywhere;
-  margin-bottom: 1rem;
+  transition: border-color var(--t), box-shadow var(--t);
 }
-.saved-card { align-content: start; min-width: 0; }
-.saved-card .saved-actions { margin-top: 0.5rem; }
-.save-tools .button { justify-self: start; }
-.saved-filters { max-width: none; }
-.record-dialog {
-  width: min(28rem, 92vw);
-  max-height: 90dvh;
-  margin: auto;
-  color: var(--ink);
-  border-radius: var(--radius);
-  border-top: 4px solid var(--sage);
-  padding: clamp(1rem, 4vw, 2rem);
-  overflow-wrap: anywhere;
+.saved-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+.saved-card-head { display: flex; align-items: center; gap: 0.55rem; }
+.saved-module { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; }
+.saved-card h2 { font-size: var(--fs-md); }
+.saved-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; color: var(--text); font-size: var(--fs-sm); }
+.saved-card .saved-actions { justify-content: space-between; margin-top: 0.35rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.saved-actions-secondary { display: flex; gap: 0.25rem; }
+.saved-delete:hover { color: var(--bad); background: var(--bad-soft); }
+@media (max-width: 48rem) {
+  .save-tools { justify-items: start; }
+  .save-note, .save-note > span { text-align: left; justify-content: flex-start; }
 }
-.record-dialog::backdrop { background: rgb(23 63 53 / 52%); }
-.record-dialog .field-error:empty { display: none; }
-.record-dialog .simulation-stack { grid-template-columns: minmax(0, 1fr); }
-.record-dialog input { max-width: 100%; }

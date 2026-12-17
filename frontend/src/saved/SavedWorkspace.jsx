@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router'
 import ProtectedRoute from '../auth/ProtectedRoute.jsx'
 import Button from '../components/Button.jsx'
+import Icon from '../components/Icon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { validId } from './configuration.js'
 import { useAuth } from '../auth/useAuth.js'
@@ -10,11 +11,18 @@ function Loaded({ page: Page, id, module }) {
   const { data, error, retry } = usePrivateData({ id, module })
   if (error) return <div className="simulation-stack">
     <PageHeader title="Unable to open simulation">Return to your library to choose another configuration.</PageHeader>
-    <p role="alert">{validId(id) ? error : 'This saved simulation link has an invalid identifier.'}</p>
-    {validId(id) && <Button onClick={retry}>Retry</Button>}
-    <Button to="/saved-simulations">Back to library</Button>
+    <div className="notice" data-tone="error">
+      <Icon name="alert" size={20} />
+      <div className="notice-body">
+        <p role="alert">{validId(id) ? error : 'This saved simulation link has an invalid identifier.'}</p>
+        <div>
+          {validId(id) && <Button className="button-secondary button-sm" onClick={retry}><Icon name="refresh" size={15} />Retry</Button>}
+          <Button to="/saved-simulations" className="button-sm">Back to library</Button>
+        </div>
+      </div>
+    </div>
   </div>
-  if (!data) return <p role="status">Opening saved simulation...</p>
+  if (!data) return <p role="status" className="loading-status">Opening saved simulation...</p>
   return <Page saved={data.record} restored={data.initial} />
 }
 
