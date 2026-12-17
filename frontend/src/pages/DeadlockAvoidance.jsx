@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
-import PageHeader from '../components/PageHeader.jsx'
+import Icon from '../components/Icon.jsx'
 import { analyzeSafety } from '../algorithms/bankersAlgorithm.js'
 import SafetyPlayback from '../components/simulation/SafetyPlayback.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
-import MetricCard from '../components/simulation/MetricCard.jsx'
 import ResultsTable from '../components/simulation/ResultsTable.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
+import Workspace, { SimulatorHeader } from '../components/simulation/Workspace.jsx'
 import { maxProcesses, resourceNames, resizeDeadlockInputs, validateDeadlockInputs } from '../algorithms/deadlockInputs.js'
 import { deadlockAvoidance } from '../modules.js'
 
@@ -34,18 +34,17 @@ function CapacityCell({ row }) {
   return (
     <>
       {row.total}
-      <div className="mt-1 h-2 rounded overflow-hidden bg-[var(--tint)]" aria-hidden="true">
-        <div className="h-full bg-[var(--forest)]" style={{ width: row.allocated * 100 / row.total + '%' }} />
-      </div>
+      <span className="inventory-bar" aria-hidden="true">
+        <span style={{ width: row.allocated * 100 / row.total + '%' }} />
+      </span>
     </>
   )
 }
 
 function ResourceMatrix({ name, description, rows, resources, errors, onEdit }) {
   return (
-    <SimulationPanel title={name} description={description}>
-      <p className="field-help mb-2 lg:hidden">Scroll sideways to see more resource types.</p>
-      <div className="simulation-table-scroll resource-matrix" role="region" aria-label={name + ' matrix'} tabIndex={0}>
+    <SimulationPanel title={name} description={description} actions={!onEdit && <span className="badge">Read-only</span>}>
+      <div className={"simulation-table-scroll resource-matrix" + (onEdit ? "" : " resource-matrix-derived")} role="region" aria-label={name + ' matrix'} tabIndex={0}>
         <table>
           <caption className="sr-only">{name} by process and resource type</caption>
           <thead>
@@ -112,89 +111,87 @@ export default function DeadlockAvoidance({ saved, restored }) {
   }))
 
   return (
-    <div className="max-w-[65rem]">
-      <Button to="/dashboard" className="button-secondary">Back to workspace</Button>
-      <div className="mt-6">
-        <PageHeader title={deadlockAvoidance.title}>
-          Deadlock occurs when processes wait indefinitely for resources held by each other.
-          Deadlock avoidance checks whether granting a request would leave a way for every process to finish.
-        </PageHeader>
-        <SaveSimulation module="deadlock-avoidance" saved={saved} inputs={config} />
-      </div>
-      <form className="simulation-stack" noValidate onSubmit={event => {
-        event.preventDefault()
-        setChecked(true)
-        setRunNumber(number => number + 1)
-        setResult(validation.valid ? analyzeSafety(config) : null)
-      }}>
-        <SimulationPanel title="Banker's Algorithm">
-          <p className="card-copy">A state is safe if there is a safe sequence, an order in which each process can
-            meet its remaining demand, finish and release its resources for the next processes.
-            An unsafe state means completion cannot be guaranteed. A deadlock may not have occurred.</p>
-          <p className="card-copy">The model assumes a fixed number of processes and resource types with known maximum demands.
-            Each type has interchangeable, reusable whole units. This safety check looks for a safe sequence.
-            It neither grants resource requests nor detects existing deadlocks.</p>
-        </SimulationPanel>
-        <SimulationPanel title="Configuration"
-          description="Enter whole quantities from 0 to 1,000,000 units. Reducing a count discards the removed entries. New entries start at zero.">
-          <div className="simulation-fields">
-            <FormField label="Processes" helper="1 to 10 processes, starting at P0.">
-              <select value={processCount} onChange={event => replace(resizeDeadlockInputs(config, Number(event.target.value), resourceCount))}>
-                {Array.from({ length: maxProcesses }, (_, i) => <option key={i}>{i + 1}</option>)}
-              </select>
-            </FormField>
-            <FormField label="Resource types" helper="1 to 6 types, labelled A through F.">
-              <select value={resourceCount} onChange={event => replace(resizeDeadlockInputs(config, processCount, Number(event.target.value)))}>
-                {resourceNames.map((id, i) => <option key={id}>{i + 1}</option>)}
-              </select>
-            </FormField>
-          </div>
-          <div className="simulation-actions mt-4">
-            <Button className="button-secondary" onClick={() => replace(example)}>Load example</Button>
-            <Button className="button-secondary" onClick={() => replace(initial)}>Reset inputs</Button>
-          </div>
-        </SimulationPanel>
-        <ResourceMatrix name="Allocation" description="Units of each resource currently held by each process."
-          rows={allocation} resources={resources} errors={errors} onEdit={(i, j, value) => edit('allocation', i, j, value)} />
-        <ResourceMatrix name="Maximum" description="The most each process may require, including units already held. Each claim must be at least its allocation and within the total capacity of that type."
-          rows={maximum} resources={resources} errors={errors} onEdit={(i, j, value) => edit('maximum', i, j, value)} />
-        <SimulationPanel title="Available" description="Free units of each type, excluding those already allocated. Zero is allowed.">
-          <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]">
-            {resources.map((id, j) => (
-              <FormField key={id} label={'Available ' + id} error={errors['available-' + j]}>
-                <input required inputMode="numeric" value={available[j]} onChange={event => update({
-                  ...config, available: available.map((value, index) => index === j ? event.target.value : value),
-                })} />
+    <div className="simulator-page">
+      <SimulatorHeader module={deadlockAvoidance} comparison={false}
+        save={<SaveSimulation module="deadlock-avoidance" saved={saved} inputs={config} />}>
+        Deadlock occurs when processes wait indefinitely for resources held by each other.
+        Deadlock avoidance checks whether granting a request would leave a way for every process to finish.
+      </SimulatorHeader>
+      <Workspace layout="stacked" config={
+        <form className="simulation-stack" noValidate onSubmit={event => {
+          event.preventDefault()
+          setChecked(true)
+          setRunNumber(number => number + 1)
+          setResult(validation.valid ? analyzeSafety(config) : null)
+        }}>
+          <SimulationPanel title="Banker's Algorithm">
+            <p className="card-copy">A state is safe if there is a safe sequence, an order in which each process can
+              meet its remaining demand, finish and release its resources for the next processes.
+              An unsafe state means completion cannot be guaranteed. A deadlock may not have occurred.</p>
+            <p className="card-copy">The model assumes a fixed number of processes and resource types with known maximum demands.
+              Each type has interchangeable, reusable whole units. This safety check looks for a safe sequence.
+              It neither grants resource requests nor detects existing deadlocks.</p>
+          </SimulationPanel>
+          <SimulationPanel title="Configuration"
+            description="Enter whole quantities from 0 to 1,000,000 units. Reducing a count discards the removed entries. New entries start at zero.">
+            <div className="simulation-fields simulation-fields-pair">
+              <FormField label="Processes" helper="1 to 10 processes, starting at P0.">
+                <select value={processCount} onChange={event => replace(resizeDeadlockInputs(config, Number(event.target.value), resourceCount))}>
+                  {Array.from({ length: maxProcesses }, (_, i) => <option key={i}>{i + 1}</option>)}
+                </select>
               </FormField>
-            ))}
-          </div>
-          <div className="simulation-actions mt-4">
+              <FormField label="Resource types" helper="1 to 6 types, labelled A through F.">
+                <select value={resourceCount} onChange={event => replace(resizeDeadlockInputs(config, processCount, Number(event.target.value)))}>
+                  {resourceNames.map((id, i) => <option key={id}>{i + 1}</option>)}
+                </select>
+              </FormField>
+            </div>
+            <div className="simulation-actions mt-4">
+              <Button className="button-secondary button-sm" onClick={() => replace(example)}>Load example</Button>
+              <Button className="button-ghost button-sm" onClick={() => replace(initial)}>Reset inputs</Button>
+            </div>
+          </SimulationPanel>
+          <ResourceMatrix name="Allocation" description="Units of each resource currently held by each process."
+            rows={allocation} resources={resources} errors={errors} onEdit={(i, j, value) => edit('allocation', i, j, value)} />
+          <ResourceMatrix name="Maximum" description="The most each process may require, including units already held. Each claim must be at least its allocation and within the total capacity of that type."
+            rows={maximum} resources={resources} errors={errors} onEdit={(i, j, value) => edit('maximum', i, j, value)} />
+          <ResourceMatrix name="Need" description="Remaining demand equals Maximum minus Allocation. These values update automatically."
+            rows={validation.need} resources={resources} />
+          <SimulationPanel title="Resource inventory" description="Total capacity equals allocated plus available units. Each bar shows allocated units in dark and available units in light.">
+            <dl className="metric-strip mb-3">
+              <div><dt>Processes</dt><dd>{processCount}</dd></div>
+              <div><dt>Resource types</dt><dd>{resourceCount}</dd></div>
+            </dl>
+            <ResultsTable caption="Inventory by resource type" columns={inventoryColumns} rows={inventory} />
+          </SimulationPanel>
+          <SimulationPanel title="Available" description="Free units of each type, excluding those already allocated. Zero is allowed.">
+            <div className="available-grid">
+              {resources.map((id, j) => (
+                <FormField key={id} label={'Available ' + id} error={errors['available-' + j]}>
+                  <input required inputMode="numeric" value={available[j]} onChange={event => update({
+                    ...config, available: available.map((value, index) => index === j ? event.target.value : value),
+                  })} />
+                </FormField>
+              ))}
+            </div>
+          </SimulationPanel>
+          <div className="run-bar">
             <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
-            <Button type="submit">Run safety analysis</Button>
+            <Button type="submit" className="button-accent run-button"><Icon name="play" size={16} />Run safety analysis</Button>
+            <p className="validation-status" role="status" data-invalid={checked && !validation.valid}>
+              {result ? 'Final result: ' + (result.safe ? 'Safe system state.' : 'Unsafe system state.') + ' See results below the inventory.'
+                : checked && (validation.valid ? 'Configuration is valid and ready for safety analysis.'
+                : 'Review the highlighted entries in Allocation, Maximum or Available.')}
+            </p>
           </div>
-          <p className="validation-status" role="status" data-invalid={checked && !validation.valid}>
-            {result ? 'Final result: ' + (result.safe ? 'Safe system state.' : 'Unsafe system state.') + ' See results below the inventory.'
-              : checked && (validation.valid ? 'Configuration is valid and ready for safety analysis.'
-              : 'Review the highlighted entries in Allocation, Maximum or Available.')}
-          </p>
-        </SimulationPanel>
-        <ResourceMatrix name="Need" description="Remaining demand equals Maximum minus Allocation. These values update automatically."
-          rows={validation.need} resources={resources} />
-        <SimulationPanel title="Resource inventory" description="Total capacity equals allocated plus available units. Each bar shows one resource type, with allocated units in dark green and available units in light green.">
-          <dl className="simulation-metrics">
-            <MetricCard label="Processes" value={processCount} />
-            <MetricCard label="Resource types" value={resourceCount} />
-          </dl>
-          <ResultsTable caption="Inventory by resource type" columns={inventoryColumns} rows={inventory} />
-        </SimulationPanel>
-      </form>
-      <div className="simulation-stack mt-5">
+        </form>
+      }>
         {result ? <SafetyPlayback key={runNumber} result={result} /> : (
-          <SimulationPanel title="Safety analysis results">
-            <EmptyState message="Run safety analysis to inspect the completion order, evaluations and final resources." />
+          <SimulationPanel title="Safety analysis results" variant="stage">
+            <EmptyState module="deadlock-avoidance" message="Run safety analysis to inspect the completion order, evaluations and final resources." />
           </SimulationPanel>
         )}
-      </div>
+      </Workspace>
     </div>
   )
 }

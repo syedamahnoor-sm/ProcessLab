@@ -7,7 +7,12 @@ export default function MemoryPerformance({ result }) {
   return (
     <SimulationPanel title="Final performance metrics"
       description="These values describe the completed run and stay fixed during playback.">
-      <dl className="cpu-metric-grid">
+      <div className="capacity-bar" role="img"
+        aria-label={`${m.used} KB used and ${m.free} KB free of ${m.total} KB total capacity`}>
+        <span className="capacity-used" style={{ width: (m.total ? m.used / m.total * 100 : 0) + '%' }} />
+      </div>
+      <p className="capacity-legend field-help"><span>Used {m.used} KB</span><span>Free {m.free} KB</span><span>Capacity {m.total} KB</span></p>
+      <dl className="metric-hero">
         <MetricCard label="Memory utilization" value={m.utilization.toFixed(2)} unit="%"
           explanation="Used memory as a share of total capacity." />
         <MetricCard label="Allocation success" value={m.success.toFixed(2)} unit="%"
@@ -18,14 +23,14 @@ export default function MemoryPerformance({ result }) {
         <MetricCard label="Internal fragmentation" value={m.internal} unit="KB"
           explanation="This model assigns exact request sizes. Real systems may round sizes or require alignment." />
       </dl>
-      <dl className="cpu-metric-secondary">
-        <div><dt>Total capacity</dt><dd>{m.total} KB</dd></div>
-        <div><dt>Total requested</dt><dd>{m.requested} KB</dd></div>
-        <div><dt>Used memory</dt><dd>{m.used} KB</dd></div>
-        <div><dt>Free memory</dt><dd>{m.free} KB</dd></div>
+      <dl className="metric-strip">
+        <div><dt>Total capacity</dt><dd>{m.total} <small>KB</small></dd></div>
+        <div><dt>Total requested</dt><dd>{m.requested} <small>KB</small></dd></div>
+        <div><dt>Used memory</dt><dd>{m.used} <small>KB</small></dd></div>
+        <div><dt>Free memory</dt><dd>{m.free} <small>KB</small></dd></div>
         <div><dt>Allocated</dt><dd>{m.allocated}</dd></div>
         <div><dt>Unallocated</dt><dd>{m.unallocated}</dd></div>
-        <div><dt>Largest free block</dt><dd>{m.largest} KB</dd></div>
+        <div><dt>Largest free block</dt><dd>{m.largest} <small>KB</small></dd></div>
         <div><dt>Free regions</dt><dd>{m.regions}</dd></div>
       </dl>
     </SimulationPanel>

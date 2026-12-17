@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { deadlockMetrics, processStatus, workSegments } from '../../algorithms/deadlockMetrics.js'
 import FormField from './FormField.jsx'
-import MetricCard from './MetricCard.jsx'
 import SafetyResults from './SafetyResults.jsx'
 import SimulationControls from './SimulationControls.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
@@ -22,21 +21,27 @@ function ProcessState({ result, snapshot }) {
     : snapshot.safe ? 'Complete safe sequence' : 'Partial completion sequence'
   return (
     <>
-      <h3 className="mt-4 font-semibold">Finish by process</h3>
+      <h3 className="kicker mt-4">Finish by process</h3>
       <ul className="finish-grid">
         {result.processIds.map((id, i) => {
           const current = id === snapshot.processId
+          const status = processStatus(result, snapshot, i)
           return (
-            <li key={id} aria-current={current} data-finished={snapshot.finish[i]}>
-              <strong>{id}{current && ' (current)'}</strong>
-              <p>Finish {String(snapshot.finish[i])}</p>
-              {processStatus(result, snapshot, i)}
+            <li key={id} aria-current={current} data-finished={snapshot.finish[i]} data-status={status.toLowerCase()}
+              data-eligible={current ? String(snapshot.eligible) : undefined}>
+              <strong className="num">{id}{current && ' (current)'}</strong>
+              <p className="num">Finish {String(snapshot.finish[i])}</p>
+              <span className="finish-status">{status}</span>
             </li>
           )
         })}
       </ul>
-      <h3 className="font-semibold">{label}</h3>
-      <p className="mb-4">{snapshot.completionSequence.join(' \u2192 ') || 'No processes completed'}</p>
+      <h3 className="kicker">{label}</h3>
+      <ol className="sequence-line" aria-label={label}>
+        {snapshot.completionSequence.length
+          ? snapshot.completionSequence.map(id => <li key={id}>{id}</li>)
+          : <li className="sequence-empty">No processes completed</li>}
+      </ol>
     </>
   )
 }
@@ -48,16 +53,17 @@ function WorkState({ result, snapshot }) {
       description="For each type, the bar shows previous Work, released units and units still held, in that order.">
       {evaluating && (snapshot.eligible ? (
         <>
-          <p className="step-status">Work before + released Allocation = Work after</p>
-          <p>{vector(snapshot.workBefore)} + {vector(snapshot.released)} = {vector(snapshot.workAfter)}</p>
+          <p className="kicker">Work before + released Allocation = Work after</p>
+          <p className="work-equation num">{vector(snapshot.workBefore)} + {vector(snapshot.released)} = {vector(snapshot.workAfter)}</p>
           <p className="field-help">The process hypothetically borrows and returns its Need. Only its original Allocation increases Work.</p>
         </>
       ) : <p>No resources released. Work and Finish stay unchanged. This process may qualify in a later pass.</p>)}
+      <p className="work-legend field-help" aria-hidden="true"><span>Previous Work</span><span>Released</span><span>Still held</span></p>
       <ul className="work-grid">
         {workSegments(result, snapshot).map((row, j) => {
           const gap = snapshot.shortfalls.find(item => item.resource === row.id)
           return (
-            <li key={row.id}>
+            <li key={row.id} data-gap={evaluating ? Boolean(gap) : undefined}>
               <strong>{row.id} &middot; Capacity {row.total}</strong>
               {evaluating && (
                 <p>Need {snapshot.need[j]} {gap ? '>' : '\u2264'} Work {row.before}
@@ -103,7 +109,7 @@ export default function SafetyPlayback({ result }) {
     ? 'Evaluation ' + snapshot.evaluation + '. ' : ''
   return (
     <>
-      <SimulationPanel title="Safety playback" description="Inspect hypothetical completions. Every remaining need must fit within Work.">
+      <SimulationPanel title="Safety playback" variant="stage" description="Inspect hypothetical completions. Every remaining need must fit within Work.">
         <SimulationControls firstStep={0} currentStep={step} totalSteps={last}
           playing={playing} speed={speed} onSpeedChange={setSpeed}
           onPlay={() => {
@@ -123,13 +129,13 @@ export default function SafetyPlayback({ result }) {
           explanation={evaluation + stepLabel(snapshot) + '. ' + snapshot.explanation}
           details={snapshot.safe === false ? 'Every unfinished process still needs more than Work provides for at least one resource.' : null} />
         <ProcessState result={result} snapshot={snapshot} />
-        <dl className="simulation-metrics safety-counts">
-          <MetricCard label="Completed / total" value={metrics.completed + ' / ' + metrics.total} />
-          <MetricCard label="Unfinished" value={metrics.unfinished} />
-          <MetricCard label="Completion progress" value={metrics.progress.toFixed(2)} unit="%" />
-          <MetricCard label="Pass" value={metrics.pass || 'Before first pass'} />
-          <MetricCard label="Evaluations so far" value={metrics.evaluations} />
-          <MetricCard label="Successful / deferred" value={metrics.successful + ' / ' + metrics.deferred} />
+        <dl className="metric-strip safety-counts">
+          <div><dt>Completed / total</dt><dd>{metrics.completed + ' / ' + metrics.total}</dd></div>
+          <div><dt>Unfinished</dt><dd>{metrics.unfinished}</dd></div>
+          <div><dt>Completion progress</dt><dd>{metrics.progress.toFixed(2)} <small>%</small></dd></div>
+          <div><dt>Pass</dt><dd>{metrics.pass || 'Before first pass'}</dd></div>
+          <div><dt>Evaluations so far</dt><dd>{metrics.evaluations}</dd></div>
+          <div><dt>Successful / deferred</dt><dd>{metrics.successful + ' / ' + metrics.deferred}</dd></div>
         </dl>
       </SimulationPanel>
       <WorkState result={result} snapshot={snapshot} />

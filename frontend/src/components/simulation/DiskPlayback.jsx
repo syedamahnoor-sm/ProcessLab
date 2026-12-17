@@ -4,7 +4,6 @@ import DiskGraph from './DiskGraph.jsx'
 import DiskResults from './DiskResults.jsx'
 import DiskTrack from './DiskTrack.jsx'
 import FormField from './FormField.jsx'
-import MetricCard from './MetricCard.jsx'
 import SimulationControls from './SimulationControls.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
 import StepExplanation from './StepExplanation.jsx'
@@ -46,7 +45,8 @@ export default function DiskPlayback({ result }) {
 
   return (
     <>
-      <SimulationPanel title={result.algorithm + ' playback'} description={'Starting cylinder ' + result.initialHead}>
+      <SimulationPanel title={result.algorithm + ' playback'} variant="stage" description={'Starting cylinder ' + result.initialHead}>
+        <DiskTrack requests={result.requests} maximum={result.maximum} head={snapshot.head} snapshot={snapshot} />
         <SimulationControls firstStep={0} currentStep={step} totalSteps={last}
           playing={playing} speed={speed} onSpeedChange={setSpeed}
           onPlay={() => {
@@ -63,28 +63,27 @@ export default function DiskPlayback({ result }) {
         </FormField>
         <progress className="safety-progress" value={step} max={last} aria-label="Playback progress" />
         <StepExplanation step={step} playing={playing} explanation={explanation} details={details} />
-        <div className="mt-4">
-          <DiskTrack requests={result.requests} maximum={result.maximum} head={snapshot.head} snapshot={snapshot} />
-        </div>
+
         <DiskGraph result={result} step={step} />
       </SimulationPanel>
       <SimulationPanel title="Current step" description="Movement in cylinders includes physical boundary and wrap travel. The current average divides that travel by requests serviced so far.">
-        <dl className="simulation-metrics disk-counts">
-          <MetricCard label="Current head" value={metrics.head} />
-          <MetricCard label="Serviced / total" value={metrics.completed + ' / ' + metrics.total} />
-          <MetricCard label="Pending" value={metrics.pending} />
-          <MetricCard label="Completion" value={metrics.progress.toFixed(2)} unit="%" />
-          <MetricCard label="Events completed" value={metrics.events} />
-          <MetricCard label="Event distance" value={metrics.distance} />
-          <MetricCard label="Cumulative movement" value={metrics.movement} />
-          <MetricCard label="Extra boundary travel" value={metrics.boundary} />
-          <MetricCard label="Circular wrap" value={metrics.wrap} />
-          <MetricCard label="Average per service" value={metrics.average === null ? null : Number(metrics.average.toFixed(3))} />
+        <dl className="metric-strip disk-counts">
+          <div><dt>Current head</dt><dd>{metrics.head}</dd></div>
+          <div><dt>Serviced / total</dt><dd>{metrics.completed + ' / ' + metrics.total}</dd></div>
+          <div><dt>Pending</dt><dd>{metrics.pending}</dd></div>
+          <div><dt>Completion</dt><dd>{metrics.progress.toFixed(2)} <small>%</small></dd></div>
+          <div><dt>Events completed</dt><dd>{metrics.events}</dd></div>
+          <div><dt>Event distance</dt><dd>{metrics.distance}</dd></div>
+          <div><dt>Cumulative movement</dt><dd>{metrics.movement}</dd></div>
+          <div><dt>Extra boundary travel</dt><dd>{metrics.boundary}</dd></div>
+          <div><dt>Circular wrap</dt><dd>{metrics.wrap}</dd></div>
+          <div><dt>Average per service</dt><dd>{metrics.average === null ? 'Unavailable' : Number(metrics.average.toFixed(3))}</dd></div>
         </dl>
-        <h3 className="font-semibold">Servicing sequence so far</h3>
-        <p className="disk-sequence mb-4">{snapshot.completed.map(id =>
-          id + ' (' + result.requests.find(request => request.id === id).cylinder + ')').join(' \u2192 ') || 'No requests serviced yet.'}</p>
-        <h3 className="font-semibold mb-2">Requests in original order</h3>
+        <h3 className="kicker mt-4">Servicing sequence so far</h3>
+        <ol className="sequence-line disk-sequence" aria-label="Servicing sequence so far">{snapshot.completed.length
+          ? snapshot.completed.map(id => <li key={id}>{id} <small>({result.requests.find(request => request.id === id).cylinder})</small></li>)
+          : <li className="sequence-empty">No requests serviced yet.</li>}</ol>
+        <h3 className="kicker mb-2">Requests in original order</h3>
         <ol className="disk-queue disk-states">
           {result.requests.map(request => {
             const current = request.id === snapshot.requestId
