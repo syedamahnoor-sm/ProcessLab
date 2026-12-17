@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { apiUrl } from '../auth/api.js'
 import { useAuth } from '../auth/useAuth.js'
@@ -53,7 +53,9 @@ export default function AppLayout() {
       {menuOpen && <button type="button" className="drawer-backdrop" tabIndex={-1} aria-label="Close menu" onClick={closeMenu} />}
       <main id="main-content" className="page-container" tabIndex={-1}>
         {user && state?.signedIn && <p role="status" className="session-notice"><Icon name="check" size={16} />Signed in as {user.name}</p>}
-        <Outlet />
+        <Suspense fallback={<p role="status" className="loading-status">Loading page…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   )
