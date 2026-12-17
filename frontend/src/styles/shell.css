@@ -111,7 +111,7 @@
 .account-links[data-variant="shell"] .account-name strong { color: #fff; font-size: var(--fs-sm); }
 .account-links[data-variant="shell"] .account-name small, .sidebar .account-checking { color: var(--shell-muted); }
 .account-links[data-variant="shell"] .avatar { background: #3a2016; color: #ffb08f; }
-.account-links[data-variant="shell"] .account-signin { color: #fff; justify-self: start; }
+.account-links[data-variant="shell"] .account-signin { color: #fff; justify-self: start; font-size: var(--fs-sm); font-weight: 600; }
 .account-links[data-variant="shell"] .button { width: 100%; }
 .account-signout { justify-content: flex-start; color: var(--shell-text); padding-inline: 0.5rem; }
 .account-signout:hover { background: var(--shell-2); color: #fff; }

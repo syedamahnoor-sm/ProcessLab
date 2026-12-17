@@ -1,47 +1,71 @@
-.account-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  align-items: center;
-  overflow-wrap: anywhere;
-}
-.account-links a:hover { text-decoration: underline; }
-.sidebar .account-links {
-  margin-top: 1.5rem;
-  padding: 1rem 0.55rem;
-  border-top: 1px solid var(--sage);
-  color: var(--white);
-}
-.sidebar .account-links .button { background: var(--cream); color: var(--forest); }
+/* Sign-in and registration: brand panel on the left, form card on the right.
+   Account link and session notice styles live in styles/shell.css. */
 .auth-page {
-  width: min(100%, 66rem);
-  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   min-height: 100svh;
-  padding: var(--space);
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  align-items: center;
-  gap: var(--space);
+  background: var(--paper);
 }
-.auth-intro .public-brand { margin-bottom: 2.5rem; font-size: 1.3rem; }
-.session-notice { overflow-wrap: anywhere; color: var(--success); }
+.auth-intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  background: var(--shell);
+  color: var(--shell-text);
+  overflow: hidden;
+}
+.auth-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+  pointer-events: none;
+}
+.auth-intro > * { position: relative; }
+.auth-intro .logo-word { color: #fff; }
+.auth-intro .logo-word span { color: #ff8a5c; }
+.auth-intro .logo small { color: var(--shell-muted); }
+.auth-intro .logo-mark rect:first-child { fill: #252932; }
+.auth-intro .page-header { margin: auto 0 0; padding: 0; border: 0; }
+.auth-intro h1 { color: #fff; font-size: clamp(2rem, 3.6vw, 2.75rem); letter-spacing: -0.025em; }
+.auth-intro .page-lede { color: var(--shell-text); font-size: var(--fs-md); max-width: 38ch; }
+.auth-benefits { display: grid; gap: 0.7rem; }
+.auth-benefits li { display: flex; align-items: center; gap: 0.7rem; color: var(--shell-text); font-size: var(--fs-sm); }
+.auth-benefits .icon { flex: none; color: #ff8a5c; }
+.auth-diagrams { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; margin-top: auto; opacity: 0.9; }
+.auth-diagrams span { padding: 0.45rem; border: 1px solid var(--shell-line); border-radius: 6px; background: rgb(255 255 255 / 96%); }
+.auth-diagrams svg { display: block; width: 100%; height: auto; }
+
+.auth-panel { display: grid; place-items: center; padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem); }
 .auth-form {
-  min-width: 0;
-  background: white;
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--sage);
-  border-radius: var(--radius);
-  padding: clamp(1rem, 4vw, 2.5rem);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+  width: min(100%, 27rem);
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
 }
-.auth-form .text-link { justify-self: start; }
-.auth-form .field-error:empty { display: none; }
-.auth-form button.text-link { cursor: pointer; margin: 0; }
-.auth-form input[aria-invalid] { border-color: var(--error); }
-@media (max-width: 48rem) {
-  .auth-page { grid-template-columns: minmax(0, 1fr); max-width: 32rem; align-content: center; }
-  .auth-intro .public-brand { margin-bottom: 1rem; }
-  .auth-intro .page-header p { margin-bottom: 0; }
+.auth-form h2 { font-size: var(--fs-xl); }
+.auth-form > .field-help { margin-top: -0.6rem; }
+.auth-toggle { justify-self: start; font-size: var(--fs-sm); }
+.auth-message:not(:empty) { padding: 0.6rem 0.75rem; border-radius: var(--r); background: var(--bad-soft); }
+.auth-submit { width: 100%; justify-content: center; }
+.auth-alt { display: grid; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text); }
+
+@media (max-width: 56rem) {
+  .auth-page { grid-template-columns: minmax(0, 1fr); }
+  .auth-intro { gap: 1.25rem; padding-bottom: 2rem; }
+  .auth-intro .page-header { margin-top: 0.5rem; }
+  .auth-diagrams { display: none; }
+}
+@media (max-width: 30rem) {
+  .auth-benefits { display: none; }
+  .auth-form { padding: 1.25rem; box-shadow: none; }
+  .auth-panel { padding: 1rem; align-items: start; }
 }
