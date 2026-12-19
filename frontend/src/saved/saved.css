@@ -9,6 +9,7 @@
 .saved-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 .saved-filters { grid-template-columns: minmax(min(100%, 15rem), 2fr) repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+@media (max-width: 36rem) { .saved-filters { grid-template-columns: minmax(0, 1fr); } }
 .saved-filters .simulation-field > label { font-size: var(--fs-xs); }
 .saved-status { color: var(--text); font-size: var(--fs-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .saved-status:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

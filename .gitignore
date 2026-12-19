@@ -170,4 +170,6 @@ tmp/
 temp/
 build/
 /AGENTS.md
+# Local Claude Code session logs written by a hook
+.claude-logs/
 .vercel/

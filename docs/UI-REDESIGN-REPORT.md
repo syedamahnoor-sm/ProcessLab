@@ -74,7 +74,7 @@ Short fades and rises on page entry, growing bars in charts, a frame-load effect
 
 ## Responsive behavior
 
-Every route was captured at 1920, 1440, 1024, 768, 390 and 320 pixels wide. No page scrolls horizontally at any width. Wide tables scroll inside their own region. Fixes made during review: the 320px public header hides the wordmark to fit sign-in links, and resource-matrix labels align with their inputs.
+Every route was captured at 1920, 1440, 1024, 768, 390 and 320 pixels wide. Wide tables scroll inside their own region. **Correction (Phase 28C):** this report originally said no page scrolled horizontally. That check compared against a viewport that mobile emulation widens, and it missed overflow at 320 and 390 px on the simulators and filter toolbars. Phase 28C fixed it and measured no page-level overflow at every width; see [post-redesign QA](POST-REDESIGN-QA.md). Fixes made during review: the 320px public header hides the wordmark to fit sign-in links, and resource-matrix labels align with their inputs.
 
 ## Functional changes
 
@@ -114,7 +114,7 @@ Browser checks ran against an isolated stack: a second Vite server and the test-
 - Back and forward navigation, and an invalid saved-simulation deep link.
 - Account switching with data isolation, sign-out, and "Unavailable" empty denominators.
 
-Screenshots and test scripts stay in the ignored `tmp/` folder and are not committed.
+Screenshots and test scripts stay in the ignored `tmp/` folder and are not committed. Phase 28C repeated and extended these checks, raised the frontend total to 221 tests and fixed three defects; see [post-redesign QA](POST-REDESIGN-QA.md).
 
 ## Known limitations
 

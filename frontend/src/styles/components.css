@@ -278,6 +278,8 @@
   border-radius: var(--r-lg);
   background: var(--surface);
 }
+/* auto-fit keeps at least one column beside the search box, so narrow screens need one column. */
+@media (max-width: 36rem) { .toolbar { grid-template-columns: minmax(0, 1fr); } }
 .toolbar label { display: grid; gap: 0.3rem; font-size: var(--fs-xs); font-weight: 600; color: var(--ink); min-width: 0; }
 .toolbar input, .toolbar select { width: 100%; min-width: 0; }
 .search-input { position: relative; display: block; }

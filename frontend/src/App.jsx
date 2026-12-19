@@ -9,6 +9,7 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import { cpuScheduling, memoryAllocation, pageReplacement, deadlockAvoidance, diskScheduling } from './modules.js'
 import Landing from './pages/Landing.jsx'
 import NotFound from './pages/NotFound.jsx'
+import RouteError from './pages/RouteError.jsx'
 
 // Route pages load on demand so the first download stays small. AppLayout shows a loading line meanwhile.
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
@@ -62,7 +63,8 @@ function AppRoutes() {
   )
 }
 
-const router = createBrowserRouter([{ path: '*', element: <AuthProvider><AppRoutes /></AuthProvider> }])
+// errorElement replaces the router's default crash screen, for example when a page file fails to download.
+const router = createBrowserRouter([{ path: '*', element: <AuthProvider><AppRoutes /></AuthProvider>, errorElement: <RouteError /> }])
 
 export default function App() {
   return <RouterProvider router={router} />
