@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { memoryMetrics } from '../../algorithms/memoryMetrics.js'
+import { colorAt } from './colors.js'
 import MemoryVisualization from './MemoryVisualization.jsx'
-import MetricCard from './MetricCard.jsx'
 import ResultsTable from './ResultsTable.jsx'
 import SimulationControls from './SimulationControls.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
 import StepExplanation from './StepExplanation.jsx'
+import { ProcessChip } from './ReadyQueue.jsx'
 
 const columns = [
-  { key: 'id', label: 'Process' },
+  { key: 'label', label: 'Process' },
   { key: 'size', label: 'Requested (KB)' },
   { key: 'status', label: 'Status' },
   { key: 'block', label: 'Block' },
@@ -31,11 +32,12 @@ export default function MemoryPlayback({ result }) {
     return () => window.clearTimeout(timer)
   }, [step, playing, speed, last])
 
-  const rows = result.processes.map(process => {
+  const rows = result.processes.map((process, index) => {
     const block = state.blocks.find(item => item.processes.includes(process.id))
     const status = block ? 'Allocated' : state.pending.includes(process.id) ? 'Pending' : 'Unallocated'
     return {
       ...process, block: block?.id ?? 'None',
+      label: <ProcessChip id={process.id} color={colorAt(index)} />,
       status: <span className="process-status memory-status" data-status={status}>{status}</span>,
     }
   })
@@ -50,7 +52,11 @@ export default function MemoryPlayback({ result }) {
 
   return (
     <>
-      <SimulationPanel title="Memory playback" description={result.algorithm}>
+      <SimulationPanel title="Memory playback" description={result.algorithm} variant="stage">
+        <div className="memory-outcome" data-outcome={step === 0 ? 'start' : state.success ? 'ok' : 'bad'} aria-hidden="true">
+          {step === 0 ? 'All blocks free' : state.success ? `${state.processId} → ${state.blockId}` : `${state.processId} unallocated`}
+        </div>
+        <MemoryVisualization snapshot={state} processes={result.processes} />
         <SimulationControls firstStep={0} currentStep={step} totalSteps={last}
           playing={playing} speed={speed} onSpeedChange={setSpeed}
           onPlay={() => {
@@ -63,15 +69,14 @@ export default function MemoryPlayback({ result }) {
           onReset={() => { setPlaying(false); setStep(0) }} />
         <StepExplanation step={step} playing={playing} explanation={explanation}
           details={step ? 'Examined ' + state.examined.join(', ') + '. ' + details : null} />
-        <MemoryVisualization snapshot={state} processes={result.processes} />
-        <h3 className="font-semibold mt-4 mb-2">Current step</h3>
-        <dl className="simulation-metrics">
-          <MetricCard label="Used" value={metrics.used} unit="KB" />
-          <MetricCard label="Free" value={metrics.free} unit="KB" />
-          <MetricCard label="Utilization" value={metrics.utilization.toFixed(2)} unit="%" />
-          <MetricCard label="Allocated" value={metrics.allocated} />
-          <MetricCard label="Unallocated" value={metrics.unallocated} />
-          <MetricCard label="Pending" value={metrics.pending} />
+        <h3 className="kicker mt-4 mb-2">Current step</h3>
+        <dl className="metric-strip">
+          <div><dt>Used</dt><dd>{metrics.used} <small>KB</small></dd></div>
+          <div><dt>Free</dt><dd>{metrics.free} <small>KB</small></dd></div>
+          <div><dt>Utilization</dt><dd>{metrics.utilization.toFixed(2)} <small>%</small></dd></div>
+          <div><dt>Allocated</dt><dd>{metrics.allocated}</dd></div>
+          <div><dt>Unallocated</dt><dd>{metrics.unallocated}</dd></div>
+          <div><dt>Pending</dt><dd>{metrics.pending}</dd></div>
         </dl>
       </SimulationPanel>
       <SimulationPanel title="Process queue" description="Pending requests are evaluated in the order shown.">

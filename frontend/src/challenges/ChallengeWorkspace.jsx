@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
+import Icon from '../components/Icon.jsx'
+import ModuleIcon from '../components/ModuleIcon.jsx'
 import Button from '../components/Button.jsx'
 import { getChallenge, getAttempt, listChallengeAttempts, newSubmissionId, submitAttempt } from './api.js'
 import { useAuth } from '../auth/useAuth.js'
@@ -9,6 +11,7 @@ import ChallengeFeedback from './ChallengeFeedback.jsx'
 import { formatAnswer } from './format.js'
 import { challengeSequenceChoices, validateChallengeAnswer } from './validation.js'
 import { labels } from './presentation.js'
+import './challenges.css'
 
 function Table({ heads, rows, caption }) {
   return <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}><table><caption>{caption}</caption><thead><tr>{heads.map(head => <th scope="col" key={head}>{head}</th>)}</tr></thead><tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody></table></div>
@@ -37,7 +40,7 @@ function AnswerInput({ challenge, value, onChange, invalid }) {
   const selected = Array.isArray(value) ? value : []
   const choices = challengeSequenceChoices(challenge)
   function move(index, delta) { const next = [...selected]; const target = index + delta; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target], next[index]]; onChange(next) }
-  return <div className="challenge-answer-field"><label htmlFor="sequence-choice">Add an identifier</label><div className="challenge-sequence-add"><select id="sequence-choice" value="" onChange={event => { if (event.target.value) onChange([...selected, event.target.value]) }}><option value="">Choose identifier</option>{choices.map((choice, i) => <option key={choice + '-' + i} value={choice} disabled={!challenge.allowRepeated && selected.includes(choice)}>{choice}</option>)}</select><Button className="button-secondary" onClick={() => onChange([])}>Clear sequence</Button></div><ol className="challenge-sequence-list">{selected.map((item, i) => <li key={i}><span>{i + 1}. {item}</span><div><Button className="button-secondary" aria-label={`Move ${item} at position ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button><Button className="button-secondary" aria-label={`Move ${item} at position ${i + 1} down`} disabled={i === selected.length - 1} onClick={() => move(i, 1)}>↓</Button><Button className="button-secondary" aria-label={`Remove ${item} from position ${i + 1}`} onClick={() => onChange(selected.filter((_, j) => j !== i))}>Remove</Button></div></li>)}</ol><small id={errorId}>Build the ordered identifiers requested. Use the up and down buttons to reorder.</small></div>
+  return <div className="challenge-answer-field"><label htmlFor="sequence-choice">Add an identifier</label><div className="challenge-sequence-add"><select id="sequence-choice" value="" onChange={event => { if (event.target.value) onChange([...selected, event.target.value]) }}><option value="">Choose identifier</option>{choices.map((choice, i) => <option key={choice + '-' + i} value={choice} disabled={!challenge.allowRepeated && selected.includes(choice)}>{choice}</option>)}</select><Button className="button-ghost" onClick={() => onChange([])}>Clear sequence</Button></div><ol className="challenge-sequence-list">{selected.map((item, i) => <li key={i}><span><span className="sequence-index num">{i + 1}.</span> <strong className="num">{item}</strong></span><div><Button className="button-secondary icon-button button-sm" aria-label={`Move ${item} at position ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="chevronUp" size={16} /></Button><Button className="button-secondary icon-button button-sm" aria-label={`Move ${item} at position ${i + 1} down`} disabled={i === selected.length - 1} onClick={() => move(i, 1)}><Icon name="chevronDown" size={16} /></Button><Button className="button-secondary icon-button button-sm" aria-label={`Remove ${item} from position ${i + 1}`} onClick={() => onChange(selected.filter((_, j) => j !== i))}><Icon name="x" size={16} /></Button></div></li>)}</ol><small id={errorId}>Build the ordered identifiers requested. Use the up and down buttons to reorder.</small></div>
 }
 
 function ChallengeWorkspace({ id }) {
@@ -117,26 +120,85 @@ function ChallengeWorkspace({ id }) {
       setMessage(cause.message)
     }
   }
+  const clearAnswer = () => { setAnswer(challenge.answerType === 'sequence' ? [] : ''); setAnswerError(''); setMessage(''); submission.current = null }
+  const progress = user && personal?.data?.progress
   return <div className="challenge-page">
-    <Link className="text-link" to="/challenges">← Back to Challenges</Link>
-    {state === 'loading' && <p role="status" className="challenge-message">Loading challenge…</p>}
-    {state === 'error' && <Card title="Challenge unavailable"><p role="alert">{load.error}</p><div className="challenge-answer-actions"><Button className="button-secondary" onClick={() => { setLoad(null); setRetry(value => value + 1) }}>Retry</Button><Button to="/challenges" className="button-secondary">Return to challenge library</Button></div></Card>}
+    <Link className="arrow-link back-link" to="/challenges"><Icon name="arrowLeft" size={15} />Back to Challenges</Link>
+    {state === 'loading' && <>
+      <p role="status" className="loading-status">Loading challenge…</p>
+      <div className="skeleton-group" aria-hidden="true"><span className="skeleton" style={{ width: '60%', height: '2rem' }} /><span className="skeleton skeleton-block" /><span className="skeleton skeleton-block" /></div>
+    </>}
+    {state === 'error' && (
+      <div className="notice" data-tone="error">
+        <Icon name="alert" size={20} />
+        <div className="notice-body">
+          <strong>Challenge unavailable</strong>
+          <p role="alert">{load.error}</p>
+          <div className="challenge-answer-actions"><Button className="button-secondary button-sm" onClick={() => { setLoad(null); setRetry(value => value + 1) }}><Icon name="refresh" size={15} />Retry</Button><Button to="/challenges" className="button-ghost button-sm">Return to challenge library</Button></div>
+        </div>
+      </div>
+    )}
     {challenge && <>
-      <PageHeader title={challenge.title}>{labels[challenge.module]} · {challenge.algorithm} · {challenge.difficulty} · {challenge.points} available points</PageHeader>
-      <Card title="Problem" className="challenge-workspace-card"><p className="challenge-question">{challenge.question}</p></Card>
-      <Card title="Given information" className="challenge-workspace-card"><Configuration challenge={challenge} /></Card>
-      {user && personal?.data?.progress && <Card title="Your progress"><p>{personal.data.progress.solved ? 'Solved' : personal.data.progress.attemptCount ? 'Attempted' : 'Not attempted'} · {personal.data.progress.attemptCount} attempts · {personal.data.progress.correctCount} correct · best {personal.data.progress.bestScore}/{challenge.points} points</p></Card>}
-      {user && personal?.error && <p role="status">Personal attempts are temporarily unavailable. {personal.error}</p>}
-      {!feedback && <Card title="Your answer" className="challenge-workspace-card"><form onSubmit={checkAnswer} noValidate>
-        <AnswerInput challenge={challenge} value={answer} invalid={Boolean(answerError)} onChange={value => { setAnswer(value); setAnswerError(''); setMessage(''); submission.current = null }} />
-        {answerError && <p className="field-error" role="alert" id="challenge-answer-error">{answerError}</p>}
-        <div className="challenge-answer-actions"><Button type="submit" disabled={submitting || isLoading}>{submitting ? 'Submitting…' : 'Submit Answer'}</Button><Button className="button-secondary" disabled={submitting} onClick={() => { setAnswer(challenge.answerType === 'sequence' ? [] : ''); setAnswerError(''); setMessage(''); submission.current = null }}>Clear answer</Button></div>
-        {submitting && <p role="status">Saving and evaluating your answer…</p>}
-        {guestPrompt && <div className="challenge-phase-note" role="status"><p>Sign in to submit and save your attempt. Your draft stays here until you leave this page; navigating to sign in may discard it.</p><div className="challenge-answer-actions"><Button to="/login" state={{ from: `/challenges/${id}` }}>Sign In</Button><Button to="/register" state={{ from: `/challenges/${id}` }} className="button-secondary">Create Account</Button><Button className="button-secondary" onClick={() => setGuestPrompt(false)}>Dismiss</Button></div></div>}
-      </form></Card>}
-      {feedback && <ChallengeFeedback attempt={feedback.attempt} feedback={feedback.feedback} onRetry={tryAgain} onClose={() => setFeedback(null)} />}
-      {message && <p role="alert" className="challenge-evaluation-notice">{message}</p>}
-      {user && personal?.data?.attempts?.length > 0 && <Card title="Recent attempts"><div className="table-scroll" role="region" tabIndex={0} aria-label="Recent challenge attempts"><table><caption>Recent challenge attempts</caption><thead><tr><th scope="col">When</th><th scope="col">Answer</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Feedback</th></tr></thead><tbody>{personal.data.attempts.map(item => <tr key={item.id}><td>{new Date(item.createdAt).toLocaleString()}</td><td>{formatAnswer(item.submittedAnswer)}</td><td>{item.isCorrect ? 'Correct' : 'Incorrect'}</td><td>{item.score}/{item.maxScore}</td><td><Button className="button-secondary" onClick={() => viewFeedback(item.id)}>View Feedback</Button></td></tr>)}</tbody></table></div><Link className="text-link" to="/challenges/history">Complete attempt history</Link></Card>}
+      <PageHeader title={challenge.title} icon={<ModuleIcon module={challenge.module} size={14} />} eyebrow={labels[challenge.module] + ' · ' + challenge.algorithm}>
+        <span className="challenge-meta">
+          <span className="sr-only">{labels[challenge.module]} · {challenge.algorithm} · </span>
+          <span className="difficulty" data-level={challenge.difficulty}><span className="difficulty-bars" aria-hidden="true"><i /><i /><i /></span>{challenge.difficulty}</span>
+          <span className="badge">{challenge.points} available points</span>
+          {progress && <span className="badge" data-tone={progress.solved ? 'ok' : progress.attemptCount ? 'warn' : undefined}>{progress.solved ? 'Solved' : progress.attemptCount ? 'Attempted' : 'Not attempted'}</span>}
+        </span>
+      </PageHeader>
+      <div className="challenge-layout">
+        <div className="challenge-main">
+          <section className="card challenge-problem" aria-labelledby="problem-heading">
+            <h2 id="problem-heading" className="kicker">Problem</h2>
+            <p className="challenge-question">{challenge.question}</p>
+          </section>
+          <Card title="Given information" className="challenge-workspace-card challenge-given"><Configuration challenge={challenge} /></Card>
+          {feedback && <ChallengeFeedback attempt={feedback.attempt} feedback={feedback.feedback} onRetry={tryAgain} onClose={() => setFeedback(null)} />}
+        </div>
+        <aside className="challenge-side" aria-label="Answer and progress">
+          {!feedback && <Card title="Your answer" className="challenge-workspace-card challenge-answer-card"><form onSubmit={checkAnswer} noValidate>
+            <AnswerInput challenge={challenge} value={answer} invalid={Boolean(answerError)} onChange={value => { setAnswer(value); setAnswerError(''); setMessage(''); submission.current = null }} />
+            {answerError && <p className="field-error" role="alert" id="challenge-answer-error">{answerError}</p>}
+            <div className="challenge-answer-actions">
+              <Button type="submit" className="button-accent" disabled={submitting || isLoading}>{submitting ? 'Submitting…' : 'Submit Answer'}</Button>
+              <Button className="button-ghost" disabled={submitting} onClick={clearAnswer}>Clear answer</Button>
+            </div>
+            {submitting && <p role="status" className="loading-status">Saving and evaluating your answer…</p>}
+            {guestPrompt && <div className="notice challenge-phase-note" data-tone="info" role="status">
+              <Icon name="lock" size={18} />
+              <div className="notice-body">
+                <p>Sign in to submit and save your attempt. Your draft stays here until you leave this page; navigating to sign in may discard it.</p>
+                <div className="challenge-answer-actions"><Button to="/login" state={{ from: `/challenges/${id}` }} className="button-sm">Sign In</Button><Button to="/register" state={{ from: `/challenges/${id}` }} className="button-secondary button-sm">Create Account</Button><Button className="button-ghost button-sm" onClick={() => setGuestPrompt(false)}>Dismiss</Button></div>
+              </div>
+            </div>}
+          </form></Card>}
+          {message && <p role="alert" className="notice challenge-evaluation-notice" data-tone="error"><Icon name="alert" size={18} />{message}</p>}
+          {progress && <Card title="Your progress">
+            <dl className="metric-strip challenge-progress-strip">
+              <div><dt>Status</dt><dd>{progress.solved ? 'Solved' : progress.attemptCount ? 'Attempted' : 'Not attempted'}</dd></div>
+              <div><dt>Attempts</dt><dd>{progress.attemptCount}</dd></div>
+              <div><dt>Correct</dt><dd>{progress.correctCount}</dd></div>
+              <div><dt>Best</dt><dd>{progress.bestScore}/{challenge.points}</dd></div>
+            </dl>
+            <p className="sr-only">{progress.solved ? 'Solved' : progress.attemptCount ? 'Attempted' : 'Not attempted'} · {progress.attemptCount} attempts · {progress.correctCount} correct · best {progress.bestScore}/{challenge.points} points</p>
+          </Card>}
+          {user && personal?.error && <p role="status" className="notice" data-tone="warn"><Icon name="alert" size={18} />Personal attempts are temporarily unavailable. {personal.error}</p>}
+          {user && personal?.data?.attempts?.length > 0 && <Card title="Recent attempts" actions={<Link className="arrow-link" to="/challenges/history">Complete attempt history <Icon name="arrowRight" size={15} /></Link>}>
+            <ol className="recent-attempts" aria-label="Recent challenge attempts">{personal.data.attempts.map(item => (
+              <li key={item.id} data-correct={item.isCorrect}>
+                <span className="activity-icon" aria-hidden="true"><Icon name={item.isCorrect ? 'check' : 'x'} size={14} /></span>
+                <div>
+                  <strong>{item.isCorrect ? 'Correct' : 'Incorrect'} · <span className="num">{item.score}/{item.maxScore}</span></strong>
+                  <span className="recent-answer">Answer: <span className="num">{formatAnswer(item.submittedAnswer)}</span></span>
+                  <small>{new Date(item.createdAt).toLocaleString()}</small>
+                </div>
+                <Button className="button-ghost button-sm" onClick={() => viewFeedback(item.id)}>View Feedback</Button>
+              </li>
+            ))}</ol>
+          </Card>}
+        </aside>
+      </div>
     </>}
   </div>
 }

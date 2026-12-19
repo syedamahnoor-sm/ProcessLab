@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useBeforeUnload, unstable_usePrompt as usePrompt } from 'react-router'
 import Button from '../components/Button.jsx'
+import Icon from '../components/Icon.jsx'
 import { useAuth } from '../auth/useAuth.js'
 import { createSimulation, updateSimulation } from './api.js'
 import { modules, normalize, restore } from './configuration.js'
@@ -42,26 +43,26 @@ function SaveActions({ module, inputs, saved }) {
 
   return (
     <div className="save-tools">
-      {expired && <p role="alert">Your session ended. <Link className="text-link" to="/login" state={{ from }}>Sign in again</Link> to save. Leaving clears unsaved inputs.</p>}
-      {record && <p>Editing <strong>{record.title}</strong> &middot; Updated {new Date(record.updatedAt).toLocaleString()}</p>}
+      {expired && <p role="alert" className="save-note" data-tone="error">Your session ended. <Link className="text-link" to="/login" state={{ from }}>Sign in again</Link> to save. Leaving clears unsaved inputs.</p>}
+      {record && <p className="save-note"><Icon name="bookmark" size={14} /><span>Editing <strong>{record.title}</strong> &middot; Updated {new Date(record.updatedAt).toLocaleString()}{dirty && <span className="badge" data-tone="warn">Unsaved changes</span>}</span></p>}
       <div className="saved-actions">
-        {record && <Button onClick={() => setAction('Update saved simulation')}>Update saved simulation</Button>}
-        <Button className="button-secondary" disabled={isLoading}
+        {record && <Button className="button-sm" onClick={() => setAction('Update saved simulation')}><Icon name="check" size={15} />Update saved simulation</Button>}
+        <Button className="button-secondary button-sm" disabled={isLoading}
           onClick={() => setAction(record ? 'Save as new simulation' : 'Save simulation')}>
-          {record ? 'Save as new simulation' : 'Save simulation'}
+          <Icon name={record ? 'plus' : 'bookmark'} size={15} />{record ? 'Save as new simulation' : 'Save simulation'}
         </Button>
       </div>
-      {notice?.fingerprint === fingerprint && <p role="status">{notice.text} <Link className="text-link" to="/saved-simulations">View library</Link></p>}
+      {notice?.fingerprint === fingerprint && <p role="status" className="save-note" data-tone="ok">{notice.text} <Link className="text-link" to="/saved-simulations">View library</Link></p>}
       {action && <RecordDialog action={action} title={updating ? record.title : input?.algorithm + ' practice'}
         submit={submit} close={close}>
         {!user ? <>
           <p>Sign in or create an account to save. Leaving this page will clear unsaved inputs.</p>
-          {authenticationStatus === 'unavailable' && <Button onClick={refreshUser}>Retry session check</Button>}
-          <div className="saved-actions mt-4">
-            <Button to="/login" state={{ from }}>Sign in</Button>
+          {authenticationStatus === 'unavailable' && <Button className="button-secondary button-sm" onClick={refreshUser}><Icon name="refresh" size={15} />Retry session check</Button>}
+          <div className="saved-actions">
+            <Button to="/login" state={{ from }} className="button-accent">Sign in</Button>
             <Button to="/register" state={{ from }} className="button-secondary">Create account</Button>
           </div>
-        </> : !input ? <p role="alert">Correct the configuration before saving. Use Check inputs to review the required values.
+        </> : !input ? <p role="alert" className="notice" data-tone="warn">Correct the configuration before saving. Use Check inputs to review the required values.
           {module === 'cpu-scheduling' && ' Check any optional priority and quantum values too. Round Robin allows up to 2,000 slices.'}</p> : null}
       </RecordDialog>}
     </div>

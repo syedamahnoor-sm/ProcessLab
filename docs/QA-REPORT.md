@@ -166,3 +166,7 @@ The isolated credential-free build used both lockfiles and the populated offline
 Headless Edge exercised the local production build through a same-origin preview proxy. It covered the public entry points, five example runs, step navigation, direct routes and refresh, browser Back and Forward, authentication forms, protected redirects, unavailable catalog state, and the not-found route. Visible keyboard skip navigation and CPU workspace overflow at 1920, 1440, 1024, 768, 390 and 320 px were checked. This was representative coverage. The full accessibility and viewport-by-route matrices, real hosting proxies and unrestricted production traffic were outside these checks.
 
 The deployment plan uses Vercel for the static frontend and Render for the long-running Express API. See the [deployment guide](DEPLOYMENT.md), [API reference](API.md) and [UI redesign handoff](UI-REDESIGN-HANDOFF.md). Preserve this engineering baseline on main for the separate redesign branch.
+
+## Phase 28C post-redesign review
+
+The UI redesign on `feat/ui-redesign` was reviewed against the Phase 28A baseline. Algorithms, validation, API clients, authentication, saved configuration, backend and deployment files are unchanged. Three defects were fixed: a crash screen when a lazily loaded page fails to download, horizontal overflow at 320 and 390 px, and a mouse-wheel trap in the sticky simulator settings column. Totals are 221 frontend and 50 backend database-independent tests. No live database writes were made. See the [post-redesign QA report](POST-REDESIGN-QA.md).

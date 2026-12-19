@@ -42,7 +42,7 @@ export default function PageFrameMatrix({ snapshots, step, onSelect }) {
     const outcome = state.step > step ? 'Pending' : state.hit ? 'Hit' : 'Fault'
     const area = compact ? matrix : timeline
     return (
-      <button type="button" key={state.step} aria-current={step === state.step ? 'step' : undefined}
+      <button type="button" key={state.step} data-outcome={outcome.toLowerCase()} aria-current={step === state.step ? 'step' : undefined}
         aria-label={'Reference ' + state.step + ', page ' + state.page + ', ' + outcome}
         tabIndex={state.step === (step || 1) ? 0 : -1}
         onKeyDown={event => navigate(event, state.index, area)}
@@ -57,13 +57,13 @@ export default function PageFrameMatrix({ snapshots, step, onSelect }) {
 
   return (
     <>
-      <h3 className="font-semibold mt-4">Reference timeline</h3>
+      <h3 className="kicker mt-4">Reference timeline</h3>
       <p className="field-help">Choose a reference here or in the matrix header to pause and inspect it.
         Scroll sideways or use the left and right arrows, Home and End.</p>
       <div ref={timeline} className="page-timeline" role="group" aria-label="Reference timeline">
         {columns.map(state => referenceButton(state, false))}
       </div>
-      <h3 className="font-semibold mt-3">Frame history</h3>
+      <h3 className="kicker mt-4">Frame history</h3>
       <p className="field-help mb-2">Each column shows memory after the request. Bold cells mark the accessed frame. Dashes mean pending.</p>
       <div className="page-matrix simulation-table-scroll" ref={matrix} tabIndex={0} role="region" aria-label="Frame history">
         <table>
@@ -84,7 +84,8 @@ export default function PageFrameMatrix({ snapshots, step, onSelect }) {
                   const pending = state.step > step
                   const affected = !pending && state.frameIndex === index
                   return (
-                    <td key={state.step} data-current={step === state.step} data-affected={affected}>
+                    <td key={state.step} data-current={step === state.step} data-affected={affected}
+                      data-outcome={affected ? (state.hit ? 'hit' : 'fault') : undefined} data-empty={!pending && state.frames[index] == null}>
                       {affected && <span className="sr-only">Accessed frame, </span>}
                       {pending ? '-' : state.frames[index] ?? 'Empty'}
                     </td>
@@ -95,8 +96,10 @@ export default function PageFrameMatrix({ snapshots, step, onSelect }) {
             <tr>
               <th scope="row">Result</th>
               {columns.map(state => (
-                <td key={state.step} data-current={step === state.step}>
+                <td key={state.step} data-current={step === state.step}
+                  data-outcome={state.step > step ? 'pending' : state.hit ? 'hit' : 'fault'}>
                   {state.step > step ? '-' : state.hit ? 'Hit' : 'Fault'}
+                  {state.step <= step && state.replaced && <small className="evicted">out {state.evicted}</small>}
                 </td>
               ))}
             </tr>

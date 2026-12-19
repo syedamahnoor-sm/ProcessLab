@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { bestAlgorithms } from '../../algorithms/cpuMetrics.js'
-import FormField from './FormField.jsx'
+import AlgorithmSelector from './AlgorithmSelector.jsx'
+import ComparisonBars, { Leaders } from './ComparisonBars.jsx'
 import ResultsTable from './ResultsTable.jsx'
 
 const objectives = [
@@ -17,6 +18,8 @@ const columns = [
   { key: 'totalTime', label: 'Elapsed' },
 ]
 
+const chartOptions = { 'Waiting': 'averageWaiting', 'Turnaround': 'averageTurnaround', 'Response': 'averageResponse' }
+
 export default function CpuComparison({ rows }) {
   const [metric, setMetric] = useState('averageWaiting')
   const label = objectives.find(({ key }) => key === metric).label
@@ -24,6 +27,14 @@ export default function CpuComparison({ rows }) {
 
   return (
     <div className="cpu-comparison-results">
+      <ComparisonBars rows={rows} value={row => row[metric]} format={value => value.toFixed(2)}
+        leaders={bestAlgorithms(rows, metric, false)} leaderLabel="Lowest" caption="Compare average times"
+        note={`${label} in time units. ${maximum ? `Scale: 0 to ${maximum.toFixed(2)}.` : 'All values are zero.'} Shorter bars are better.`}>
+        <AlgorithmSelector label="Chart metric" options={Object.keys(chartOptions)}
+          value={Object.keys(chartOptions).find(key => chartOptions[key] === metric)}
+          onChange={name => setMetric(chartOptions[name])} />
+      </ComparisonBars>
+
       <ResultsTable columns={columns} caption="CPU algorithm comparison" rows={rows.map((row) => ({
         ...row,
         averageWaiting: row.averageWaiting.toFixed(2),
@@ -33,44 +44,17 @@ export default function CpuComparison({ rows }) {
         throughput: row.throughput.toPrecision(4),
       }))} />
 
-      <figure className="cpu-comparison-chart">
-        <figcaption>Compare average times</figcaption>
-        <FormField label="Chart metric">
-          <select value={metric} onChange={(event) => setMetric(event.target.value)}>
-            {objectives.slice(0, 3).map(({ key, label: name }) => <option key={key} value={key}>{name}</option>)}
-          </select>
-        </FormField>
-        <p className="field-help">{label} in time units. {maximum ? `Scale: 0 to ${maximum.toFixed(2)}.` : 'All values are zero.'}</p>
-        <ul className="cpu-chart-bars">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <span>{row.id}</span>
-              <span className="cpu-bar-track" aria-hidden="true">
-                <span style={{ width: `${maximum ? row[metric] / maximum * 100 : 0}%` }} />
-              </span>
-              <strong>{row[metric].toFixed(2)}</strong>
-            </li>
-          ))}
-        </ul>
-      </figure>
-
-      <div className="cpu-comparison-notes">
-        <h3 className="font-semibold">Best results by objective</h3>
-        <dl>
-          {objectives.map(({ key, label: name, higher }) => {
-            const best = bestAlgorithms(rows, key, higher)
-            return (
-              <div key={key}>
-                <dt>{higher ? 'Highest' : 'Lowest'} {name.toLowerCase()}</dt>
-                <dd>{best.length === rows.length ? 'All selected algorithms tie' : best.join(', ')}
-                  {best.length > 1 && best.length < rows.length ? ' (tie)' : ''}</dd>
-              </div>
-            )
-          })}
-        </dl>
+      <Leaders items={objectives.map(({ key, label: name, higher }) => {
+        const best = bestAlgorithms(rows, key, higher)
+        return {
+          label: (higher ? 'Highest ' : 'Lowest ') + name.toLowerCase(),
+          value: best.length === rows.length ? 'All selected algorithms tie'
+            : best.join(', ') + (best.length > 1 ? ' (tie)' : ''),
+        }
+      })}>
         <p className="card-copy">Different algorithms optimize different objectives. Lower waiting, turnaround, and response times are generally desirable. Higher utilization and throughput are generally desirable. Equal results are possible.</p>
         <p className="card-copy">Results depend on arrivals, burst times, priorities, and the Round Robin quantum. The model assumes one CPU and zero context-switch overhead.</p>
-      </div>
+      </Leaders>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Button from '../components/Button.jsx'
-import Card from '../components/Card.jsx'
+import Icon from '../components/Icon.jsx'
+import ModuleIcon from '../components/ModuleIcon.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import FormField from '../components/simulation/FormField.jsx'
 import { useAuth } from '../auth/useAuth.js'
@@ -10,19 +11,12 @@ import { modules } from './configuration.js'
 import { usePrivateData } from './usePrivateData.js'
 import RecordDialog from './RecordDialog.jsx'
 
-const icons = {
-  'cpu-scheduling': 'M6 6h12v12H6z M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4',
-  'memory-allocation': 'M2 6h20v11H2z M7 9v5m5-5v5m5-5v5M6 17v3m6-3v3m6-3v3',
-  'page-replacement': 'M8 3h12v14H8z M4 7v14h12M11 8h6m-6 4h5',
-  'deadlock-avoidance': 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
-  'disk-scheduling': 'M12 2a10 10 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0M14 12l5-5',
-}
 const defaults = { search: '', module: '', algorithm: '', sort: 'updated', page: 1, limit: 12 }
 
 function Filters({ query, change }) {
   const choices = query.module ? modules[query.module].algorithms :
     [...new Set(Object.values(modules).flatMap(item => item.algorithms))]
-  return <div className="simulation-fields saved-filters">
+  return <div className="toolbar saved-filters">
     <FormField label="Search titles">
       <input type="search" maxLength={120} value={query.search} onChange={e => change({ search: e.target.value })} />
     </FormField>
@@ -78,38 +72,50 @@ function Records({ recent }) {
     requestAnimationFrame(() => status.current?.focus())
   }
 
-  return <div className="simulation-stack">
+  const statusText = error ? '' : !data ? 'Loading saved simulations...' : !page.total
+    ? filtered ? 'No matches. Try a different title or filter.' : 'No saved simulations yet. Save inputs from any simulator.'
+    : !recent && page.total + (filtered ? ' matching ' : ' saved ') + (page.total === 1 ? 'simulation' : 'simulations')
+  return <div className="simulation-stack saved-library">
     {!recent && <Filters query={query} change={change} />}
-    <p role="status" ref={status} tabIndex={-1}>
-      {message} {error ? '' : !data ? 'Loading saved simulations...' : !page.total
-        ? filtered ? 'No matches. Try a different title or filter.' : 'No saved simulations yet. Save inputs from any simulator.'
-        : !recent && page.total + (filtered ? ' matching ' : ' saved ') + (page.total === 1 ? 'simulation' : 'simulations')}
+    <p role="status" ref={status} tabIndex={-1} className={!data && !error ? 'loading-status' : 'saved-status'}>
+      {message && <span className="badge" data-tone="ok">{message}</span>} {statusText}
     </p>
-    {error && <div role="alert">{error} <Button onClick={retry}>Retry</Button></div>}
-    {data && <div className="module-grid">
+    {!data && !error && <div className="skeleton-group saved-skeleton" aria-hidden="true">{[1, 2, 3].map(key => <span key={key} className="skeleton skeleton-block" />)}</div>}
+    {error && <div role="alert" className="notice" data-tone="error"><Icon name="alert" size={20} /><div className="notice-body"><p>{error}</p><div><Button className="button-secondary button-sm" onClick={retry}><Icon name="refresh" size={15} />Retry</Button></div></div></div>}
+    {data && !page.total && !recent && (
+      <div className="empty-state">
+        <Icon name={filtered ? 'search' : 'bookmark'} size={28} />
+        <h2>{filtered ? 'No matching simulations' : 'Your library is empty'}</h2>
+        <p>{filtered ? 'Change the search or filters to see more.' : 'Run any simulator, then choose Save simulation to keep its inputs here.'}</p>
+        {!filtered && <Button to="/dashboard" className="button-secondary button-sm">Open a simulator</Button>}
+      </div>
+    )}
+    {data && page.total > 0 && <ul className="saved-grid">
       {data.simulations.map(item => (
-        <Card key={item.id} title={item.title} className="saved-card">
-          <p className="flex gap-2 items-center">
-            <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" fill="none" aria-hidden="true">
-              <path d={icons[item.module]} />
-            </svg>
-            {modules[item.module].title}
-          </p>
-          <p><strong>{item.algorithm}</strong> &middot; {item.summary}</p>
+        <li key={item.id} className="saved-card" data-module={item.module}>
+          <div className="saved-card-head">
+            <ModuleIcon module={item.module} tile size={16} />
+            <span className="saved-module">{modules[item.module].title}</span>
+          </div>
+          <h2>{item.title}</h2>
+          <p className="saved-summary"><span className="badge">{item.algorithm}</span> <span>{item.summary}</span></p>
           <p className="field-help">Updated <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleString()}</time></p>
           <div className="saved-actions">
-            <Button aria-label={'Open ' + item.title} to={modules[item.module].path + '?saved=' + item.id}>Open</Button>
-            {!recent && ['Rename', 'Delete'].map(action =>
-              <Button key={action} className="button-secondary" aria-label={action + ' ' + item.title}
-                onClick={() => setDialog({ action, item })}>{action}</Button>)}
+            <Button className="button-sm" aria-label={'Open ' + item.title} to={modules[item.module].path + '?saved=' + item.id}>Open<Icon name="arrowRight" size={15} /></Button>
+            {!recent && <span className="saved-actions-secondary">
+              <Button className="button-ghost icon-button button-sm" aria-label={'Rename ' + item.title} title="Rename"
+                onClick={() => setDialog({ action: 'Rename', item })}><Icon name="pencil" size={16} /></Button>
+              <Button className="button-ghost icon-button button-sm saved-delete" aria-label={'Delete ' + item.title} title="Delete"
+                onClick={() => setDialog({ action: 'Delete', item })}><Icon name="trash" size={16} /></Button>
+            </span>}
           </div>
-        </Card>
+        </li>
       ))}
-    </div>}
-    {!recent && page && page.totalPages > 1 && <nav className="saved-actions" aria-label="Simulation pages">
-      <Button disabled={page.page === 1} onClick={() => change({ page: page.page - 1 })}>Previous</Button>
-      Page {page.page} of {page.totalPages}
-      <Button disabled={page.page >= page.totalPages} onClick={() => change({ page: page.page + 1 })}>Next</Button>
+    </ul>}
+    {!recent && page && page.totalPages > 1 && <nav className="pagination" aria-label="Simulation pages">
+      <Button className="button-secondary button-sm" disabled={page.page === 1} onClick={() => change({ page: page.page - 1 })}><Icon name="arrowLeft" size={15} />Previous</Button>
+      <span>Page {page.page} of {page.totalPages}</span>
+      <Button className="button-secondary button-sm" disabled={page.page >= page.totalPages} onClick={() => change({ page: page.page + 1 })}>Next<Icon name="arrowRight" size={15} /></Button>
     </nav>}
     {dialog && <RecordDialog title={dialog.item.title} action={dialog.action} submit={submit} close={() => setDialog(null)} />}
   </div>
@@ -126,7 +132,9 @@ export default function Library({ recent = false }) {
       ? 'Account services are temporarily unavailable.' : 'Sign in to save inputs and return to them here.'}</p>}
   </section>
   return <>
-    <PageHeader title="Saved Simulations">Reopen your saved inputs, edit them and run the algorithm again. Only simulations you choose to save appear here.</PageHeader>
+    <PageHeader title="Saved Simulations" eyebrow="Library" icon={<Icon name="bookmark" size={14} />}>
+      Reopen your saved inputs, edit them and run the algorithm again. Only simulations you choose to save appear here.
+    </PageHeader>
     <Records key={user.id} />
   </>
 }

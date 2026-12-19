@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { pageMetrics } from '../../algorithms/pageMetrics.js'
-import MetricCard from './MetricCard.jsx'
 import PageFrameMatrix from './PageFrameMatrix.jsx'
 import SimulationControls from './SimulationControls.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
@@ -58,7 +57,28 @@ export default function PagePlayback({ result }) {
 
   return (
     <>
-      <SimulationPanel title={result.algorithm + ' playback'}>
+      <SimulationPanel title={result.algorithm + ' playback'} variant="stage"
+        description={result.snapshots.length - 1 + ' references · ' + state.frames.length + ' frames'}>
+        <div className="page-current-frames">
+          <div className="page-request" data-outcome={step === 0 ? 'start' : state.hit ? 'hit' : 'fault'}>
+            <span className="kicker">{step === 0 ? 'Start' : 'Reference #' + step}</span>
+            <strong className="num">{step === 0 ? '—' : state.page}</strong>
+            <span className="page-request-result">{step === 0 ? 'Frames empty' : state.hit ? 'Hit' : state.replaced ? 'Fault · replaced ' + state.evicted : 'Fault · empty frame'}</span>
+          </div>
+          <section aria-labelledby="current-frames-heading" className="min-w-0">
+            <h3 id="current-frames-heading" className="kicker">Current memory frames</h3>
+            <dl className="page-frames">
+              {state.frames.map((page, i) => (
+                <div key={i + ':' + page} data-active={state.frameIndex === i}
+                  data-outcome={state.frameIndex === i ? (state.hit ? 'hit' : 'fault') : undefined} data-empty={page === null}>
+                  <dt>Frame {i + 1}</dt>
+                  <dd className="num">{page === null ? 'Empty' : 'Page ' + page}</dd>
+                  {state.frameIndex === i && <dd className="field-help">{action(state)}</dd>}
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
         <SimulationControls firstStep={0} currentStep={step} totalSteps={last} playing={playing}
           speed={speed} onSpeedChange={setSpeed} onPause={() => setPlaying(false)}
           onPlay={() => {
@@ -66,30 +86,19 @@ export default function PagePlayback({ result }) {
             setPlaying(true)
           }}
           onPrevious={() => select(step - 1)} onNext={() => select(step + 1)} onReset={() => select(0)} />
-        <PageFrameMatrix snapshots={result.snapshots} step={step} onSelect={select} />
-      </SimulationPanel>
-      <SimulationPanel title="Current memory frames">
-        <dl className="page-frames">
-          {state.frames.map((page, i) => (
-            <div key={i} data-active={state.frameIndex === i}>
-              <dt>Frame {i + 1}</dt>
-              <dd>{page === null ? 'Empty' : 'Page ' + page}</dd>
-              {state.frameIndex === i && <dd className="field-help">{action(state)}</dd>}
-            </div>
-          ))}
-        </dl>
         <StepExplanation step={step} playing={playing} explanation={explanation} details={policyDetails(state, result.snapshots[step - 1])} />
-        <h3 className="font-semibold mt-4">Current step</h3>
+        <PageFrameMatrix snapshots={result.snapshots} step={step} onSelect={select} />
+        <h3 className="kicker mt-4 mb-1">Current step</h3>
         <p className="field-help mb-2">Ratios use only processed references.</p>
-        <dl className="simulation-metrics page-current">
-          <MetricCard label="Processed" value={m.processed} />
-          <MetricCard label="Pending" value={m.pending} />
-          <MetricCard label="Hits" value={m.hits} />
-          <MetricCard label="Faults" value={m.faults} />
-          <MetricCard label="Replacements" value={m.replacements} />
-          <MetricCard label="Empty-frame loads" value={m.loads} />
-          <MetricCard label="Hit ratio" value={m.hitRatio?.toFixed(2)} unit="%" />
-          <MetricCard label="Fault ratio" value={m.faultRatio?.toFixed(2)} unit="%" />
+        <dl className="metric-strip page-current">
+          <div><dt>Processed</dt><dd>{m.processed}</dd></div>
+          <div><dt>Pending</dt><dd>{m.pending}</dd></div>
+          <div><dt>Hits</dt><dd>{m.hits}</dd></div>
+          <div><dt>Faults</dt><dd>{m.faults}</dd></div>
+          <div><dt>Replacements</dt><dd>{m.replacements}</dd></div>
+          <div><dt>Empty-frame loads</dt><dd>{m.loads}</dd></div>
+          <div><dt>Hit ratio</dt><dd>{m.hitRatio == null ? 'Unavailable' : <>{m.hitRatio.toFixed(2)} <small>%</small></>}</dd></div>
+          <div><dt>Fault ratio</dt><dd>{m.faultRatio == null ? 'Unavailable' : <>{m.faultRatio.toFixed(2)} <small>%</small></>}</dd></div>
         </dl>
       </SimulationPanel>
     </>

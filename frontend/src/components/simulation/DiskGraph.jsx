@@ -17,7 +17,7 @@ export default function DiskGraph({ result, step }) {
 
   return (
     <figure className="disk-graph">
-      <figcaption className="font-semibold">Head path through event {step}</figcaption>
+      <figcaption className="kicker">Head path through event {step}</figcaption>
       <p className="field-help">Cylinders increase from left to right. Rows show event order, independent of time. Circles mark services, squares mark boundaries and dashed lines mark wraps. The ring marks the current head.</p>
       <div className="disk-axis"><span>Event</span><span>0</span><span>{result.maximum}</span><span>Head</span></div>
       <div ref={scroller} className="disk-plot" role="region" tabIndex={0}
@@ -30,18 +30,18 @@ export default function DiskGraph({ result, step }) {
             return (
               <g key={point.step} data-type={point.type} data-active={current}>
                 <title>{point.step + ' / ' + (point.requestId ?? point.type) + ' / cylinder ' + point.head}</title>
-                <line x1="0" x2="100%" y1={y} y2={y} stroke="var(--line)" />
+                <line x1="0" x2="100%" y1={y} y2={y} stroke="var(--line)" strokeDasharray="2 3" />
                 <text x="-14" y={y} textAnchor="end">{point.step}</text>
                 <text x="100%" dx="14" y={y}>{point.head}</text>
                 {point.step > 0 && (
                   <line x1={x(point.previous)} x2={x(point.head)} y1={y - rowHeight} y2={y}
-                    stroke="var(--forest)" strokeWidth="2" strokeDasharray={point.type === 'wrap' ? '6 4' : undefined} />
+                    stroke={point.type === 'wrap' ? 'var(--signal-ink)' : 'var(--m-disk)'} strokeWidth="2.25" strokeDasharray={point.type === 'wrap' ? '6 4' : undefined} />
                 )}
                 {point.type === 'boundary'
-                  ? <rect x={x(point.head)} y={y - 5} width="10" height="10" transform="translate(-5 0)" fill="var(--warning)" />
-                  : <circle cx={x(point.head)} cy={y} r="5" stroke="var(--forest)" strokeWidth="2"
-                      fill={point.type === 'service' ? 'var(--forest)' : 'white'} />}
-                {current && <circle cx={x(point.head)} cy={y} r="10" stroke="var(--sage)" strokeWidth="3" fill="none" />}
+                  ? <rect x={x(point.head)} y={y - 5} width="10" height="10" transform="translate(-5 0)" fill="var(--warn)" />
+                  : <circle cx={x(point.head)} cy={y} r="5" stroke="var(--m-disk)" strokeWidth="2"
+                      fill={point.type === 'service' ? 'var(--m-disk)' : 'white'} />}
+                {current && <circle cx={x(point.head)} cy={y} r="10" stroke="var(--signal)" strokeWidth="2.5" fill="none" />}
               </g>
             )
           })}

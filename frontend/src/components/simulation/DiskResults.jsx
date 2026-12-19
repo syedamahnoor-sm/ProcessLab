@@ -30,12 +30,12 @@ export default function DiskResults({ result, step, onSelect }) {
   return (
     <>
       <SimulationPanel title={result.algorithm + ' final servicing order'} description={result.explanation}>
-        <ol className="disk-queue disk-order">
+        <ol className="sequence-line disk-order" aria-label="Final servicing order">
           {result.serviceOrder.map((request, index) => (
-            <li key={request.id}><strong>{index + 1}. {request.id}</strong> {request.cylinder}</li>
+            <li key={request.id}><span className="sr-only">{index + 1}. </span>{request.id} <small>{request.cylinder}</small></li>
           ))}
         </ol>
-        <h3 className="font-semibold mt-4">Head path in cylinders</h3>
+        <h3 className="kicker mt-4">Head path in cylinders</h3>
         <p className="disk-path">
           Start {result.initialHead}
           {result.events.map(event => (
@@ -45,7 +45,7 @@ export default function DiskResults({ result, step, onSelect }) {
       </SimulationPanel>
       <SimulationPanel title={result.algorithm + ' final movement summary'}
         description="Distances count cylinders, not milliseconds. Average movement divides total travel by the original request count.">
-        <dl className="simulation-metrics disk-final">
+        <dl className="simulation-metrics metric-hero disk-final">
           <MetricCard label="Initial head" value={result.initialHead} />
           <MetricCard label="Total movement" value={result.totalMovement} unit="cylinders" />
           <MetricCard label="Average per request" value={Number(result.averageMovement.toFixed(3))} unit="cylinders" />

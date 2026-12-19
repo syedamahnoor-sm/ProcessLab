@@ -6,12 +6,12 @@ import DiskTrack from '../components/simulation/DiskTrack.jsx'
 import DiskComparison from '../components/simulation/DiskComparison.jsx'
 import SaveSimulation from '../saved/SaveSimulation.jsx'
 import Button from '../components/Button.jsx'
-import PageHeader from '../components/PageHeader.jsx'
+import Icon from '../components/Icon.jsx'
 import AlgorithmSelector from '../components/simulation/AlgorithmSelector.jsx'
 import EmptyState from '../components/simulation/EmptyState.jsx'
 import FormField from '../components/simulation/FormField.jsx'
-import MetricCard from '../components/simulation/MetricCard.jsx'
 import SimulationPanel from '../components/simulation/SimulationPanel.jsx'
+import Workspace, { SimulatorHeader } from '../components/simulation/Workspace.jsx'
 import { diskScheduling } from '../modules.js'
 
 const descriptions = {
@@ -44,26 +44,22 @@ export default function DiskScheduling({ saved, restored }) {
   }
 
   return (
-    <div className="max-w-[65rem]">
-      <Button to="/dashboard" className="button-secondary">Back to workspace</Button>
-      <div className="mt-6">
-        <PageHeader title={diskScheduling.title}>
-          A mechanical hard drive moves its head between numbered track positions called cylinders.
-          Disk scheduling chooses the order for servicing pending requests. Less head movement can reduce mechanical seeking overhead.
-        </PageHeader>
-        <SaveSimulation module="disk-scheduling" saved={saved} inputs={config} />
-      </div>
-      <a className="text-link inline-block mb-4" href="#algorithm-comparison">Go to algorithm comparison</a>
-      <form className="simulation-stack" noValidate onSubmit={event => {
-        event.preventDefault()
-        setChecked(true)
-        setRunNumber(number => number + 1)
-        setResult(valid ? simulateDisk(config) : null)
-      }}>
-        <SimulationPanel title="Configuration"
-          description="One head moves between cylinder zero and the maximum cylinder. All requests are present at the start. Seek distance counts cylinders moved. Timing in milliseconds, rotation, data transfer and SSD performance are outside this model.">
-          <div className="grid gap-4">
-            <div className="simulation-fields">
+    <div className="simulator-page">
+      <SimulatorHeader module={diskScheduling}
+        save={<SaveSimulation module="disk-scheduling" saved={saved} inputs={config} />}>
+        A mechanical hard drive moves its head between numbered track positions called cylinders.
+        Disk scheduling chooses the order for servicing pending requests. Less head movement can reduce mechanical seeking overhead.
+      </SimulatorHeader>
+      <Workspace config={
+        <form className="simulation-stack" noValidate onSubmit={event => {
+          event.preventDefault()
+          setChecked(true)
+          setRunNumber(number => number + 1)
+          setResult(valid ? simulateDisk(config) : null)
+        }}>
+          <SimulationPanel title="Configuration"
+            description="One head moves between cylinder zero and the maximum cylinder. All requests are present at the start. Seek distance counts cylinders moved. Timing in milliseconds, rotation, data transfer and SSD performance are outside this model.">
+            <div className="grid gap-4">
               <AlgorithmSelector options={diskScheduling.algorithms} value={algorithm}
                 description={descriptions[algorithm]} onChange={value => update('algorithm', value)} />
               <FormField label="Initial direction" error={errors.direction}
@@ -74,66 +70,64 @@ export default function DiskScheduling({ saved, restored }) {
                   <option value="right">Right / Higher</option>
                 </select>
               </FormField>
-              <FormField label="Maximum cylinder" helper="Last cylinder number, from 1 to 1,000,000." error={errors.maximum}>
-                <input inputMode="numeric" required value={maximum} onChange={event => update('maximum', event.target.value)} />
+              <div className="simulation-fields simulation-fields-pair">
+                <FormField label="Maximum cylinder" helper="Last cylinder number, from 1 to 1,000,000." error={errors.maximum}>
+                  <input inputMode="numeric" required value={maximum} onChange={event => update('maximum', event.target.value)} />
+                </FormField>
+                <FormField label="Initial head position" helper="Start anywhere from zero through the maximum cylinder." error={errors.head}>
+                  <input inputMode="numeric" required value={head} onChange={event => update('head', event.target.value)} />
+                </FormField>
+              </div>
+              <FormField label="Disk request queue" error={(checked || queue.length > 0) && errors.queue}
+                helper="Enter 1 to 100 whole cylinder numbers within the range. Separate with commas, spaces or line breaks. Repeated numbers are separate requests.">
+                <textarea className="w-full min-w-0 resize-y" rows={3} required spellCheck={false}
+                  value={queue} onChange={event => update('queue', event.target.value)} />
               </FormField>
-              <FormField label="Initial head position" helper="Start anywhere from zero through the maximum cylinder." error={errors.head}>
-                <input inputMode="numeric" required value={head} onChange={event => update('head', event.target.value)} />
-              </FormField>
+              <div className="simulation-actions">
+                <Button className="button-secondary button-sm" onClick={() => replace(diskExample(algorithm))}>Load example</Button>
+                <Button className="button-ghost button-sm" onClick={() => replace(initialDiskInputs())}>Reset inputs</Button>
+              </div>
             </div>
-            <FormField label="Disk request queue" error={(checked || queue.length > 0) && errors.queue}
-              helper="Enter 1 to 100 whole cylinder numbers within the range. Separate with commas, spaces or line breaks. Repeated numbers are separate requests.">
-              <textarea className="w-full min-w-0 resize-y" rows={3} required spellCheck={false}
-                value={queue} onChange={event => update('queue', event.target.value)} />
-            </FormField>
-            <div className="simulation-actions">
-              <Button className="button-secondary" onClick={() => replace(diskExample(algorithm))}>Load example</Button>
-              <Button className="button-secondary" onClick={() => replace(initialDiskInputs())}>Reset inputs</Button>
-              <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
-              <Button type="submit">Run simulation</Button>
-            </div>
+          </SimulationPanel>
+          <div className="run-bar">
+            <Button className="button-secondary" onClick={() => setChecked(true)}>Check inputs</Button>
+            <Button type="submit" className="button-accent run-button"><Icon name="play" size={16} />Run simulation</Button>
+            <p className="validation-status" role="status" data-invalid={checked && !valid}>
+              {result ? algorithm + ' completed. Results follow the configuration summary.' : checked && (valid ? 'Configuration is valid and ready for simulation.' : errors.algorithm || 'Review the highlighted input errors.')}
+            </p>
           </div>
-          <p className="validation-status" role="status" data-invalid={checked && !valid}>
-            {result ? algorithm + ' completed. Results follow the configuration summary.' : checked && (valid ? 'Configuration is valid and ready for simulation.' : errors.algorithm || 'Review the highlighted input errors.')}
-          </p>
-        </SimulationPanel>
-      </form>
-      <div className="simulation-stack mt-5">
-        <SimulationPanel title="Static disk preview">
+        </form>
+      }>
+        <SimulationPanel title="Static disk preview" variant={result ? undefined : 'stage'}>
           <DiskTrack requests={requests} head={summary.head} maximum={summary.maximum} />
-          <h3 className="font-semibold mt-4 mb-2">Original pending requests</h3>
+          <h3 className="kicker mt-4 mb-2">Original pending requests</h3>
           {requests ? (
             <ol className="disk-queue">
-              {requests.map(request => <li key={request.id}><strong>{request.id}</strong> {request.cylinder}</li>)}
+              {requests.map(request => <li key={request.id}><strong>{request.id}</strong> <span className="num">{request.cylinder}</span></li>)}
             </ol>
           ) : <EmptyState message="A valid queue and cylinder range will show the pending requests here." />}
         </SimulationPanel>
-        <SimulationPanel title="Configuration summary">
-          <dl className="simulation-metrics">
-            <MetricCard label="Algorithm" value={summary.algorithm} />
-            <MetricCard label="Pending requests" value={summary.count} />
-            <MetricCard label="Unique requested cylinders" value={summary.unique} />
-            <MetricCard label="Minimum cylinder" value={summary.minimum} />
-            <MetricCard label="Maximum cylinder" value={summary.maximum} />
-            <MetricCard label="Total cylinders" value={summary.total} />
-            <MetricCard label="Initial head" value={summary.head} />
-            <MetricCard label="Initial direction" value={directional ? summary.direction : 'Not used'} />
-            <MetricCard label="Lowest request" value={summary.lowest} />
-            <MetricCard label="Highest request" value={summary.highest} />
-            <MetricCard label="Below head" value={summary.below} />
-            <MetricCard label="At head" value={summary.at} />
-            <MetricCard label="Above head" value={summary.above} />
+        <details className="simulation-details" open={!result}>
+          <summary>Configuration summary</summary>
+          <dl className="metric-strip mt-3">
+            {[
+              ['Algorithm', summary.algorithm], ['Pending requests', summary.count], ['Unique requested cylinders', summary.unique],
+              ['Minimum cylinder', summary.minimum], ['Maximum cylinder', summary.maximum], ['Total cylinders', summary.total],
+              ['Initial head', summary.head], ['Initial direction', directional ? summary.direction : 'Not used'],
+              ['Lowest request', summary.lowest], ['Highest request', summary.highest], ['Below head', summary.below],
+              ['At head', summary.at], ['Above head', summary.above],
+            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? 'Unavailable'}</dd></div>)}
           </dl>
-        </SimulationPanel>
+        </details>
         {result ? <DiskPlayback key={runNumber} result={result} /> : (
           <SimulationPanel title="Servicing order">
             <EmptyState message="Run simulation to explore head movement, play each event and inspect final metrics." />
           </SimulationPanel>
         )}
-        <div className="min-w-0" id="algorithm-comparison">
+        <div className="scroll-target" id="algorithm-comparison" tabIndex={-1}>
           <DiskComparison key={workload} config={config} onCheck={() => setChecked(true)} />
         </div>
-      </div>
+      </Workspace>
     </div>
   )
 }

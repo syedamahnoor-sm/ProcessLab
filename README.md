@@ -312,7 +312,7 @@ Use this only with explicit Atlas test authorization. Generate a new name for ea
 ## Checks
 
 ```sh
-node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js" "frontend/src/challenges/*.test.js" "frontend/src/dashboard/*.test.js"
+node --test "frontend/src/algorithms/*.test.js" "frontend/src/auth/*.test.js" "frontend/src/saved/*.test.js" "frontend/src/challenges/*.test.js" "frontend/src/dashboard/*.test.js" "frontend/src/pages/*.test.js"
 npm --prefix frontend run lint
 npm --prefix frontend run build
 node --check backend/server.js

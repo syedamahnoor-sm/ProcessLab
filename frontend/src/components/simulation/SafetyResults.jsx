@@ -1,4 +1,5 @@
 import { deadlockMetrics } from '../../algorithms/deadlockMetrics.js'
+import Icon from '../Icon.jsx'
 import MetricCard from './MetricCard.jsx'
 import ResultsTable from './ResultsTable.jsx'
 import SimulationPanel from './SimulationPanel.jsx'
@@ -70,6 +71,13 @@ export default function SafetyResults({ result, step, onSelect }) {
   return (
     <>
       <SimulationPanel title={safe ? 'Final result: Safe system state' : 'Final result: Unsafe system state'} description={result.explanation}>
+        <div className="outcome-banner" data-safe={safe}>
+          <Icon name={safe ? 'check' : 'alert'} size={22} />
+          <div>
+            <strong>{safe ? 'Safe: every process can finish in some order' : 'Unsafe: completion cannot be guaranteed'}</strong>
+            <p>{safe ? 'A safe sequence exists for the declared maximum claims.' : 'No complete safe sequence exists for the declared claims. This does not mean a deadlock has already occurred.'}</p>
+          </div>
+        </div>
         <dl className="simulation-metrics">
           <MetricCard label="Total processes" value={processIds.length} />
           <MetricCard label="Completed" value={completionSequence.length} />
@@ -78,8 +86,10 @@ export default function SafetyResults({ result, step, onSelect }) {
           <MetricCard label="Successful / deferred" value={metrics.successful + ' / ' + metrics.deferred} />
           <MetricCard label="Total passes" value={metrics.pass} />
         </dl>
-        <p className="step-status">{safe ? 'Complete safe sequence' : 'Partial completion sequence'}</p>
-        <p className="my-2 text-lg font-semibold">{completionSequence.join(' \u2192 ') || 'No processes completed'}</p>
+        <h3 className="kicker mt-4">{safe ? 'Complete safe sequence' : 'Partial completion sequence'}</h3>
+        <ol className="sequence-line sequence-final" aria-label={safe ? 'Complete safe sequence' : 'Partial completion sequence'}>
+          {completionSequence.length ? completionSequence.map(id => <li key={id}>{id}</li>) : <li className="sequence-empty">No processes completed</li>}
+        </ol>
         {unfinished.length > 0 && <p>Unfinished processes include {unfinished.map(row => row.processId).join(', ')}.</p>}
         <p className="card-copy">Final Work ({result.resourceIds.join(', ')}) {vector(result.finalWork)}</p>
         <p className="card-copy">Final Finish (process order) {vector(result.finalFinish)}</p>

@@ -1,41 +1,77 @@
-import { Link, NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import AccountLinks from '../auth/AccountLinks.jsx'
-import { practiceModules, simulatorModules } from '../modules.js'
+import { useAuth } from '../auth/useAuth.js'
+import { simulatorModules } from '../modules.js'
+import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
+import ModuleIcon from './ModuleIcon.jsx'
+import { moduleColors, moduleKey } from './moduleMeta.js'
+
+const practice = [
+  { path: '/challenges', title: 'Challenges', icon: 'flag' },
+  { path: '/challenges/history', title: 'Attempt history', icon: 'history', private: true },
+  { path: '/saved-simulations', title: 'Saved simulations', icon: 'bookmark', private: true },
+]
+
+// Challenge questions belong to Challenges; attempt history has its own entry.
+function isActive(path, pathname) {
+  if (path === '/challenges') return pathname === path || (pathname.startsWith('/challenges/') && pathname !== '/challenges/history')
+  return pathname === path
+}
+
+function NavItem({ to, active, onNavigate, children, style }) {
+  return (
+    <li>
+      <Link className="nav-link" to={to} onClick={onNavigate} aria-current={active ? 'page' : undefined} style={style}>
+        {children}
+      </Link>
+    </li>
+  )
+}
 
 export default function Sidebar({ open, onNavigate }) {
+  const { pathname } = useLocation()
+  const { user } = useAuth()
   return (
     <aside id="application-sidebar" className="sidebar" data-open={open}>
-      <Link className="brand" to="/" onClick={onNavigate}>
-        <img src="/processlab.svg" width="40" height="40" alt="" />
-        <span>ProcessLab<small>Operating Systems Lab</small></span>
-      </Link>
-      <nav aria-label="Main navigation">
-        <NavLink className="workspace-link" to="/dashboard" end onClick={onNavigate}>
-          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <rect x="3" y="3" width="6" height="6" rx="1" />
-            <rect x="11" y="3" width="6" height="6" rx="1" />
-            <rect x="3" y="11" width="6" height="6" rx="1" />
-            <rect x="11" y="11" width="6" height="6" rx="1" />
-          </svg>
-          Learning workspace
-        </NavLink>
-        {[
-          { title: 'Simulators', items: simulatorModules },
-          { title: 'Practice', items: practiceModules },
-        ].map(({ title, items }) => (
-          <div className="nav-group" key={title}>
-            <h2>{title}</h2>
-            <ul>
-              {items.map((item) => (
-                <li key={item.path}>
-                  <NavLink className="workspace-link" to={item.path} end onClick={onNavigate}>{item.title}</NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <div className="sidebar-brand">
+        <Logo onClick={onNavigate} subtitle="Operating systems lab" />
+      </div>
+      <nav aria-label="Main navigation" className="sidebar-nav">
+        <ul>
+          <NavItem to="/dashboard" active={pathname === '/dashboard'} onNavigate={onNavigate}>
+            <Icon name="dashboard" />Dashboard
+          </NavItem>
+        </ul>
+        <div className="nav-group">
+          <h2>Simulators</h2>
+          <ul>
+            {simulatorModules.map(({ path, title, algorithms }) => (
+              <NavItem key={path} to={path} active={pathname === path} onNavigate={onNavigate}
+                style={{ '--module': moduleColors[moduleKey(path)] }}>
+                <span className="nav-module-icon"><ModuleIcon module={moduleKey(path)} /></span>
+                <span className="nav-label">{title}</span>
+                <span className="nav-count" aria-label={algorithms.length + ' algorithms'}>{algorithms.length}</span>
+              </NavItem>
+            ))}
+          </ul>
+        </div>
+        <div className="nav-group">
+          <h2>Practice</h2>
+          <ul>
+            {practice.map(item => (
+              <NavItem key={item.path} to={item.path} active={isActive(item.path, pathname)} onNavigate={onNavigate}>
+                <Icon name={item.icon} />
+                <span className="nav-label">{item.title}</span>
+                {item.private && !user && <span className="nav-lock"><Icon name="lock" size={14} /><span className="sr-only">(sign-in required)</span></span>}
+              </NavItem>
+            ))}
+          </ul>
+        </div>
       </nav>
-      <AccountLinks onNavigate={onNavigate} />
+      <div className="sidebar-account">
+        <AccountLinks onNavigate={onNavigate} variant="shell" />
+      </div>
     </aside>
   )
 }
